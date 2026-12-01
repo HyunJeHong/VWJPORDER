@@ -180,6 +180,14 @@ details.ok-details>summary{cursor:pointer;font-size:0.8rem;color:var(--fg-dim);p
     <input type="file" id="f-psisap" accept=".xlsx">
   </div>
   <div class="upload-row dropzone">
+    <div><div class="label">직수출 MR · 독일 (볼프스부르크)</div><div class="hint">Golf FOB orders 파일 → 주간재고 VW EU 줄 MR</div><div class="filename" id="fn-de"></div></div>
+    <input type="file" id="f-de" accept=".xlsx">
+  </div>
+  <div class="upload-row dropzone">
+    <div><div class="label">직수출 MR · 멕시코</div><div class="hint">FORECAST HANKOOK GOLF VWM 파일 → 주간재고 VW MX 줄 MR</div><div class="filename" id="fn-mx"></div></div>
+    <input type="file" id="f-mx" accept=".xlsx">
+  </div>
+  <div class="upload-row dropzone">
     <div><div class="label">Sellin 원본</div><div class="hint">가공하지 않은 원본 그대로</div><div class="filename" id="fn-sellin"></div></div>
     <input type="file" id="f-sellin" accept=".xlsx">
   </div>
@@ -1202,8 +1210,9 @@ async function runAll(inputs) {
   if (inputs.sellin) res.sellin = await runSellinPipeline(M, inputs.sellin);
 
   // 7) Stock Status
+  if (!inputs.stock && (inputs.de || inputs.mx)) res.warnings.push("직수출 MR 파일(독일/멕시코)은 주간재고 파일에 쓰는 것이라, 주간재고 파일을 같이 올려야 반영됩니다.");
   if (inputs.stock) {
-    res.stock = await runStockStatusPipeline(M, inputs.stock, inputs.pic || "홍현제", { calc });
+    res.stock = await runStockStatusPipeline(M, inputs.stock, inputs.pic || "홍현제", { calc, deZip: inputs.de || null, mxZip: inputs.mx || null });
   }
 
   // 8) PSI Raw_ES 최신 여부
@@ -1817,6 +1826,9 @@ async function runStockStatusPipeline(masterZip, stockZip, picName, opts) {
     const mcodeRaw = cellKeyNum(gcell(sGrid, r, 11)); // K
     const ucode = gstr(sGrid, r, 21); // U
     if (mcodeRaw == null || ucode == null) continue;
+    // 직수출(JP·HQ = 볼프스부르크·멕시코, FOB) 줄은 마스터에서 MR·재고를 채우지 않는다.
+    // MR 은 아래 fillDirectExportMr() 가 독일·멕시코 파일에서 따로 채운다.
+    if (DIRECT_EXPORT_UCODES.has(ucode.trim())) continue;
     const mcode = Math.round(mcodeRaw);
     const corp = CORP_MAP[ucode.trim()];
     const key = (corp || ucode) + "|" + mcode;
@@ -1898,6 +1910,10 @@ async function runStockStatusPipeline(masterZip, stockZip, picName, opts) {
     }
   }
 
+  // 직수출 MR (독일 = H열 VW EU, 멕시코 = H열 VW MX)
+  const direct = await fillDirectExportMr(stockXml, sGrid, weekDates, picName, opts.deZip || null, opts.mxZip || null);
+  stockXml = direct.xml;
+
   await stockZip.writeText(stockPath, stockXml);
 
   const dupLines = [];
@@ -1906,7 +1922,221 @@ async function runStockStatusPipeline(masterZip, stockZip, picName, opts) {
     // 법인이 다른 줄(JP/ES 등)은 중복이 아니므로 key에 법인이 포함돼 있어 자연스럽게 제외됨
     dupLines.push({ key, corp: c, mcode: m, rows: rws });
   }
-  return { stats: { filled, skippedManual, missingBoth }, report, ofCols, stockCols: cols, dupLines, ttlWarnings, writeErrors, noMaster };
+  return { stats: { filled, skippedManual, missingBoth }, report, ofCols, stockCols: cols, dupLines, ttlWarnings, writeErrors, noMaster, direct: direct.report };
+}
+
+// ---- 직수출 MR (독일 볼프스부르크 / 멕시코) ----
+// 직수출은 FOB 규격이라 재고 칸은 건드리지 않고, 주간재고 파일의 Y~AP(주간 MR)만 채운다.
+//  - 대상 줄: PIC 일치 + U열 JP + H열 "VW EU"(독일) 또는 "VW MX"(멕시코)
+//  - HQ 줄과 Y~AP 가 모두 빈칸인 줄(예: 옛 코드 1035776)은 손대지 않는다.
+//  - 파일을 안 올리면 그 고객 줄은 그대로 두고 알린다.
+//  - 지난 주차(이번 주 월요일 = Y5 보다 이전) 수량은 버리고, 18주(Y~AP) 밖 수량도 버린다. 주차가 없는 줄은 빼고 알린다.
+const DIRECT_EXPORT_UCODES = new Set(["JP", "HQ"]);
+const DE_OEM = "vw eu", MX_OEM = "vw mx";
+const MX_LEAD_WEEKS = 8; // 멕시코 도착(ETA) 주차 - 8주 = 선적 주차
+
+function normPart(v) { return String(v == null ? "" : v).replace(/\s+/g, "").toUpperCase(); }
+function normLoose(v) { return String(v == null ? "" : v).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase(); }
+// ISO 주차의 월요일 (엑셀 일련번호)
+function isoMondaySerial(year, week) {
+  const jan4 = XP.utcDateToExcelSerial(new Date(Date.UTC(year, 0, 4)));
+  const wd = ((XP.excelSerialToUTCDate(jan4).getUTCDay() + 6) % 7) + 1;
+  return jan4 - wd + 1 + (week - 1) * 7;
+}
+// 시트 XML 에서 앞쪽 몇 행만 빠르게 읽는다 (큰 시트를 통째로 파싱하지 않기 위함)
+function parseTopRows(xml, shared, maxRow) {
+  const rowRe = /<row r="(\d+)"[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g;
+  let m, end = 0;
+  while ((m = rowRe.exec(xml))) { if (parseInt(m[1], 10) > maxRow) break; end = m.index + m[0].length; }
+  return parseGrid(xml.slice(0, end), shared);
+}
+async function listSheets(zipLike) {
+  const wb = await zipLike.readText("xl/workbook.xml");
+  if (!wb) return [];
+  return (wb.match(/<sheet\b[^>]*\/?>/g) || []).map((t) => ({ name: WU.getAttr(t, "name"), hidden: /state="(hidden|veryHidden)"/.test(t) })).filter((s) => s.name);
+}
+
+// 독일 파일: 한 행에 "loading CW", "HK M code", "VW P/N", "QTY" 헤더가 같이 있는 표 (시트 이름과 무관)
+async function findDeTable(zipLike) {
+  const shared = await resolveSharedStrings(zipLike);
+  const hits = [];
+  for (const s of await listSheets(zipLike)) {
+    let xml;
+    try { xml = (await resolveSheetXml(zipLike, s.name)).xml; } catch (e) { continue; }
+    const top = parseTopRows(xml, shared, 15);
+    for (const [r, cols] of top) {
+      const by = {};
+      let qtyExact = null, qtyLoose = null;
+      for (const [c, x] of cols) {
+        if (x.kind !== "string") continue;
+        const n = normHeader(x.value);
+        if (n === "loading cw" && by.cw == null) by.cw = c;
+        else if (n === "hk m code" && by.mcode == null) by.mcode = c;
+        else if (n === "vw p/n" && by.pn == null) by.pn = c;
+        if (String(x.value).trim() === "QTY" && qtyExact == null) qtyExact = c;
+        if (n === "qty" && qtyLoose == null) qtyLoose = c;
+      }
+      const qty = qtyExact != null ? qtyExact : qtyLoose;
+      if (by.cw != null && by.mcode != null && by.pn != null && qty != null) { hits.push({ sheet: s.name, hidden: s.hidden, headerRow: r, cols: { ...by, qty }, xml }); break; }
+    }
+  }
+  if (!hits.length) return null;
+  const vis = hits.filter((h) => !h.hidden);
+  const pool = vis.length ? vis : hits;
+  if (pool.length > 1) throw new Error("독일 직수출 파일에 'loading CW · HK M code · VW P/N · QTY' 표가 " + pool.length + "곳(" + pool.map((h) => h.sheet).join(", ") + ") 있어 어느 것을 읽을지 알 수 없습니다.");
+  return { ...pool[0], shared };
+}
+
+// 멕시코 파일: 한 행에 "Número parte" 와 "1 / 2027" 형식 주차 칸들이 같이 있는 표
+async function findMxTable(zipLike) {
+  const shared = await resolveSharedStrings(zipLike);
+  const hits = [];
+  for (const s of await listSheets(zipLike)) {
+    let xml;
+    try { xml = (await resolveSheetXml(zipLike, s.name)).xml; } catch (e) { continue; }
+    const top = parseTopRows(xml, shared, 15);
+    for (const [r, cols] of top) {
+      let pn = null;
+      const weeks = [];
+      for (const [c, x] of cols) {
+        if (x.kind !== "string") continue;
+        if (normLoose(x.value) === "numero parte" && pn == null) pn = c;
+        const m = /^\s*(\d{1,2})\s*\/\s*(\d{4})\s*$/.exec(x.value);
+        if (m) weeks.push({ col: c, week: parseInt(m[1], 10), year: parseInt(m[2], 10) });
+      }
+      if (pn != null && weeks.length >= 2) { hits.push({ sheet: s.name, hidden: s.hidden, headerRow: r, pnCol: pn, weeks, xml }); break; }
+    }
+  }
+  if (!hits.length) return null;
+  const vis = hits.filter((h) => !h.hidden);
+  const pool = vis.length ? vis : hits;
+  if (pool.length > 1) throw new Error("멕시코 직수출 파일에 'Número parte' 주차 표가 " + pool.length + "곳(" + pool.map((h) => h.sheet).join(", ") + ") 있어 어느 것을 읽을지 알 수 없습니다.");
+  return { ...pool[0], shared };
+}
+
+// "2026 CW48 → 2026 CW53" / "2026 CW43 → CW45" / "2027 CW07" -> 마지막(바뀐) 주차의 월요일. 주차가 없으면 null
+function parseLoadingCw(v) {
+  const s = String(v == null ? "" : v);
+  const all = [...s.matchAll(/(?:(\d{4})\s*)?CW\s*(\d{1,2})/gi)];
+  if (!all.length) return null;
+  let year = null;
+  for (const m of all) if (m[1]) year = parseInt(m[1], 10);
+  const last = all[all.length - 1];
+  const y = last[1] ? parseInt(last[1], 10) : year;
+  if (y == null) return null;
+  return { year: y, week: parseInt(last[2], 10), monday: isoMondaySerial(y, parseInt(last[2], 10)), rescheduled: all.length > 1 };
+}
+
+// 읽은 수량 -> Map(mcode -> Map(월요일 -> 수량)) 와 검산용 합계
+function newAgg() { return { byM: new Map(), stat: new Map(), noWeek: [], unknownPart: [] }; }
+function aggAdd(agg, mcode, monday, qty, firstMonday, lastMonday) {
+  if (!agg.stat.has(mcode)) agg.stat.set(mcode, { total: 0, past: 0, beyond: 0, inRange: 0, written: 0 });
+  const st = agg.stat.get(mcode);
+  st.total += qty;
+  if (monday < firstMonday) { st.past += qty; return; }
+  if (monday > lastMonday) { st.beyond += qty; return; }
+  st.inRange += qty;
+  if (!agg.byM.has(mcode)) agg.byM.set(mcode, new Map());
+  const m = agg.byM.get(mcode);
+  m.set(monday, (m.get(monday) || 0) + qty);
+}
+
+async function readDeMr(zipLike, firstMonday, lastMonday) {
+  const t = await findDeTable(zipLike);
+  if (!t) throw new Error("독일 직수출 파일에서 'loading CW · HK M code · VW P/N · QTY' 헤더가 있는 표를 찾지 못했습니다 (파일 형식이 바뀐 것 같습니다).");
+  const g = parseGrid(t.xml, t.shared);
+  const agg = newAgg();
+  let rows = 0, rescheduled = 0;
+  for (const r of [...g.keys()].filter((r) => r > t.headerRow).sort((a, b) => a - b)) {
+    const m = cellKeyNum(gcell(g, r, t.cols.mcode));
+    const q = gcell(g, r, t.cols.qty);
+    const qty = q && q.kind === "number" ? q.value : (q && q.kind === "string" ? asNum(q.value) : null);
+    if (m == null || qty == null || qty === 0) continue;
+    rows++;
+    const cwCell = gcell(g, r, t.cols.cw);
+    const cw = parseLoadingCw(cwCell ? cwCell.value : null);
+    if (!cw) { agg.noWeek.push({ row: r, mcode: Math.round(m), qty, cw: cwCell ? String(cwCell.value) : "(빈칸)" }); continue; }
+    if (cw.rescheduled) rescheduled++;
+    aggAdd(agg, Math.round(m), cw.monday, qty, firstMonday, lastMonday);
+  }
+  return { agg, sheet: t.sheet, rows, rescheduled };
+}
+
+async function readMxMr(zipLike, firstMonday, lastMonday, partToMcode) {
+  const t = await findMxTable(zipLike);
+  if (!t) throw new Error("멕시코 직수출 파일에서 'Número parte' 와 '1 / 2027' 형식 주차가 있는 표를 찾지 못했습니다 (파일 형식이 바뀐 것 같습니다).");
+  const g = parseGrid(t.xml, t.shared);
+  const agg = newAgg();
+  let rows = 0;
+  for (const r of [...g.keys()].filter((r) => r > t.headerRow).sort((a, b) => a - b)) {
+    const p = gcell(g, r, t.pnCol);
+    if (!p || p.kind !== "string" || !p.value.trim()) continue; // 'Confirmación Proveedor' / 'BALANCE' 줄은 품번 칸이 비어 있음
+    rows++;
+    const mcode = partToMcode.get(normPart(p.value));
+    let sum = 0;
+    for (const w of t.weeks) { const x = gcell(g, r, w.col); if (x && x.kind === "number") sum += x.value; }
+    if (mcode == null) { if (sum) agg.unknownPart.push({ part: p.value.trim(), qty: sum }); continue; }
+    for (const w of t.weeks) {
+      const x = gcell(g, r, w.col);
+      if (!x || x.kind !== "number" || !x.value) continue;
+      aggAdd(agg, mcode, isoMondaySerial(w.year, w.week) - 7 * MX_LEAD_WEEKS, x.value, firstMonday, lastMonday);
+    }
+  }
+  return { agg, sheet: t.sheet, rows, weeks: t.weeks.length ? t.weeks[0].week + "/" + t.weeks[0].year + " ~ " + t.weeks[t.weeks.length - 1].week + "/" + t.weeks[t.weeks.length - 1].year : "" };
+}
+
+async function fillDirectExportMr(stockXml, sGrid, weekDates, picName, deZip, mxZip) {
+  const weekCols = Object.keys(weekDates).map(Number).sort((a, b) => a - b);
+  const firstMonday = weekDates[weekCols[0]], lastMonday = weekDates[weekCols[weekCols.length - 1]];
+  const L = (c) => CU.colLetter(c);
+  const maxRow = Math.max(...[...sGrid.keys()]);
+  // 대상 줄 모으기
+  const targets = { de: [], mx: [] }, skippedHq = [], skippedEmpty = [];
+  const partToMcode = new Map();
+  for (let r = 6; r <= maxRow; r++) {
+    if (gstr(sGrid, r, 17) !== picName) continue;
+    const u = (gstr(sGrid, r, 21) || "").trim();
+    if (!DIRECT_EXPORT_UCODES.has(u)) continue;
+    const m = cellKeyNum(gcell(sGrid, r, 11));
+    if (m == null) continue;
+    const oem = normHeader(gstr(sGrid, r, 8));
+    const info = { row: r, mcode: Math.round(m), ucode: u, oem: gstr(sGrid, r, 8) };
+    if (u === "HQ") { skippedHq.push(info); continue; }
+    const side = oem === DE_OEM ? "de" : oem === MX_OEM ? "mx" : null;
+    if (!side) continue;
+    if (side === "mx") { const pn = gstr(sGrid, r, 13); if (pn) partToMcode.set(normPart(pn), info.mcode); }
+    const allBlank = weekCols.every((c) => { const x = gcell(sGrid, r, c); return !x || x.kind === "empty"; });
+    if (allBlank) { skippedEmpty.push(info); continue; }
+    targets[side].push(info);
+  }
+  const report = { de: null, mx: null, skippedHq, skippedEmpty, notUploaded: [], errors: [] };
+  async function side(key, zip, label, reader) {
+    if (!targets[key].length) return;
+    if (!zip) { report.notUploaded.push(label + " 파일을 올리지 않아 " + label + " 직수출 줄(" + targets[key].map((t) => t.row).join("·") + "행) MR은 그대로 두었습니다."); return; }
+    let res;
+    try { res = await reader(); }
+    catch (e) { report.errors.push(label + " 직수출 MR을 반영하지 못했습니다 (그 줄은 그대로 둠): " + (e && e.message ? e.message : String(e))); return; }
+    const rowsByM = new Map();
+    for (const t of targets[key]) { if (!rowsByM.has(t.mcode)) rowsByM.set(t.mcode, []); rowsByM.get(t.mcode).push(t.row); }
+    const lines = [], noRow = [], dupRows = [];
+    for (const [mcode, rows] of rowsByM) {
+      if (rows.length > 1) dupRows.push({ mcode, rows });
+      const byW = res.agg.byM.get(mcode) || new Map();
+      let written = 0;
+      for (const r of rows) {
+        const edits = weekCols.map((c) => { const v = byW.get(weekDates[c]) || 0; return { ref: L(c) + r, kind: "number", value: v }; });
+        if (r === rows[0]) written = edits.reduce((s, e) => s + e.value, 0);
+        stockXml = XP.applyRowEdits(stockXml, r, edits);
+      }
+      const st = res.agg.stat.get(mcode) || { total: 0, past: 0, beyond: 0, inRange: 0 };
+      lines.push({ mcode, rows, total: st.total, past: st.past, beyond: st.beyond, written, ok: Math.abs(written - st.inRange) < 0.5 });
+    }
+    for (const [mcode, st] of res.agg.stat) if (!rowsByM.has(mcode) && st.inRange) noRow.push({ mcode, qty: st.inRange });
+    report[key] = { sheet: res.sheet, sourceRows: res.rows, lines, noRow, dupRows, noWeek: res.agg.noWeek, unknownPart: res.agg.unknownPart, rescheduled: res.rescheduled || 0, weeks: res.weeks || "" };
+  }
+  await side("de", deZip, "독일", () => readDeMr(deZip, firstMonday, lastMonday));
+  await side("mx", mxZip, "멕시코", () => readMxMr(mxZip, firstMonday, lastMonday, partToMcode));
+  return { xml: stockXml, report };
 }
 
 // ---- MR 재계산 엔진 (엑셀 수식과 같은 계산을 대시보드 안에서 독립적으로 수행) ----
@@ -3147,7 +3377,7 @@ async function runForecastHankookPipeline(masterZip, fhZip, cwDate) {
 }
 
 
-return { writeViewSheets, checkBillingKeys, runAll, readSnapshotInfo, writeSnapshot, patchMrTrendCorp, snapWeekLabel, patchBillingSheet, refreshAnchorCaches, writeMrCaches, freezePastWeeksV2, removeCalcChain, computeMr, diffMr, pickDataRow, anchorFromInput, parseGrid, resolveSheetXml, resolveSharedStrings, runBillingPipeline, runStockStatusPipeline, runSellinPipeline, runPsiSapPipeline, runForecastHankookPipeline, checkMrCoverage, isoWeekInfo, cwAnchorText, readAnchorStates, restoreMonthlyMrLinks, widenFhRange, freezePastWeeks, forceFullCalcOnLoad, resolveOfStockCols, mondaySerialOfDate };
+return { fillDirectExportMr, findDeTable, findMxTable, parseLoadingCw, resolveStockStatusCols, writeViewSheets, checkBillingKeys, runAll, readSnapshotInfo, writeSnapshot, patchMrTrendCorp, snapWeekLabel, patchBillingSheet, refreshAnchorCaches, writeMrCaches, freezePastWeeksV2, removeCalcChain, computeMr, diffMr, pickDataRow, anchorFromInput, parseGrid, resolveSheetXml, resolveSharedStrings, runBillingPipeline, runStockStatusPipeline, runSellinPipeline, runPsiSapPipeline, runForecastHankookPipeline, checkMrCoverage, isoWeekInfo, cwAnchorText, readAnchorStates, restoreMonthlyMrLinks, widenFhRange, freezePastWeeks, forceFullCalcOnLoad, resolveOfStockCols, mondaySerialOfDate };
 })();
 
 </script>
@@ -3186,7 +3416,9 @@ return { writeViewSheets, checkBillingKeys, runAll, readSnapshotInfo, writeSnaps
     fFhDate = el("f-fhdate"),
     fSellin = el("f-sellin"),
     fPsiSap = el("f-psisap"),
-    fFh = el("f-fh");
+    fFh = el("f-fh"),
+    fDe = el("f-de"),
+    fMx = el("f-mx");
   const runBtn = el("run-btn"),
     statusLine = el("status-line"),
     errBox = el("err-box"),
@@ -3207,6 +3439,8 @@ return { writeViewSheets, checkBillingKeys, runAll, readSnapshotInfo, writeSnaps
   wireFilename(fSellin, "fn-sellin");
   wireFilename(fPsiSap, "fn-psisap");
   wireFilename(fFh, "fn-fh");
+  wireFilename(fDe, "fn-de");
+  wireFilename(fMx, "fn-mx");
 
   // Drag-and-drop: the WHOLE ".upload-row.dropzone" card is the drop target.
   function wireDropZone(input) {
@@ -3240,7 +3474,7 @@ return { writeViewSheets, checkBillingKeys, runAll, readSnapshotInfo, writeSnaps
       input.dispatchEvent(new Event("change", { bubbles: true }));
     });
   }
-  [fMaster, fNl, fEs, fStock, fSellin, fPsiSap, fFh].forEach(wireDropZone);
+  [fMaster, fNl, fEs, fStock, fSellin, fPsiSap, fFh, fDe, fMx].forEach(wireDropZone);
 
   // ---- Auto-detect drop zone ----
   const autoOverlay = el("autodetect-overlay");
@@ -3266,6 +3500,8 @@ return { writeViewSheets, checkBillingKeys, runAll, readSnapshotInfo, writeSnaps
     fh: { input: fFh, labelId: "fn-fh", label: "Forecast Hankook" },
     nl: { input: fNl, labelId: "fn-nl", label: "네덜란드 빌링 Raw" },
     es: { input: fEs, labelId: "fn-es", label: "스페인 빌링 Raw" },
+    de: { input: fDe, labelId: "fn-de", label: "직수출 MR · 독일" },
+    mx: { input: fMx, labelId: "fn-mx", label: "직수출 MR · 멕시코" },
   };
 
   async function readSheetHeaderRow(z, wbXml, relsXml, sheetName, rowNum, maxCol) {
@@ -3355,6 +3591,10 @@ return { writeViewSheets, checkBillingKeys, runAll, readSnapshotInfo, writeSnaps
       }
       if (isPsi) return { slot: "psisap" };
     }
+
+    // 직수출 MR: 시트 이름이 아니라 헤더 내용으로 알아본다
+    try { if (await PL.findDeTable(z)) return { slot: "de" }; } catch (e) { return { slot: null, reason: e.message }; }
+    try { if (await PL.findMxTable(z)) return { slot: "mx" }; } catch (e) { return { slot: null, reason: e.message }; }
 
     // Forecast Hankook: fingerprint is a week-label ("YYYY WW") header.
     if (sheetNames.length) {
@@ -3572,6 +3812,28 @@ return { writeViewSheets, checkBillingKeys, runAll, readSnapshotInfo, writeSnaps
       if (S.ttlWarnings && S.ttlWarnings.length) for (const w of S.ttlWarnings) items.push(typeof w === "string" ? w : JSON.stringify(w));
       if (S.writeErrors && S.writeErrors.length) for (const w of S.writeErrors) items.push(typeof w === "string" ? w : JSON.stringify(w));
       add("Stock Status", items);
+      const D = S.direct;
+      if (D) {
+        const it = [], lab = { de: "독일", mx: "멕시코" };
+        for (const k of ["de", "mx"]) {
+          const x = D[k];
+          if (!x) continue;
+          const okAll = x.lines.every((l) => l.ok);
+          ok.push("직수출 MR · " + lab[k] + " — " + x.lines.length + "규격 반영 (" + x.sheet + " 시트" + (x.weeks ? " · ETA " + x.weeks + ", 8주 앞당김" : "") + ")" + (okAll ? " · 읽은 수량 = 쓴 수량" : ""));
+          for (const l of x.lines) ok.push("  " + lab[k] + " " + l.mcode + " [행 " + l.rows.join("·") + "] 원본 " + fmt(l.total) + " → 반영 " + fmt(l.written) + (l.past ? " · 지난 주차 제외 " + fmt(l.past) : "") + (l.beyond ? " · 18주 밖 제외 " + fmt(l.beyond) : ""));
+          if (!okAll) it.push(lab[k] + ": 읽은 수량과 쓴 수량이 다른 규격 " + x.lines.filter((l) => !l.ok).map((l) => l.mcode).join(", "));
+          for (const n of x.noWeek) it.push(lab[k] + ": 선적 주차가 없는 줄이라 뺐습니다 — 원본 " + n.row + "행 " + n.mcode + " " + fmt(n.qty) + "개 (주차 '" + n.cw + "')");
+          for (const n of x.noRow) it.push(lab[k] + ": 주간재고에 이 규격 줄이 없어 쓰지 못했습니다 — " + n.mcode + " " + fmt(n.qty) + "개 (18주 안)");
+          for (const n of x.unknownPart) it.push(lab[k] + ": 주간재고 VW MX 줄에 없는 품번이라 M-Code 를 몰라 뺐습니다 — " + n.part + " " + fmt(n.qty) + "개");
+          for (const d of x.dupRows) it.push(lab[k] + ": 같은 규격 줄이 둘 — " + d.mcode + " [행 " + d.rows.join("·") + "] (두 줄 모두 같은 MR)");
+        }
+        for (const m of D.notUploaded) it.push(m);
+        for (const m of D.errors) it.push(m);
+        if (D.skippedEmpty.length) ok.push("직수출 줄 중 Y~AP가 모두 빈칸이라 손대지 않은 줄: " + D.skippedEmpty.map((t) => t.row + "행 " + t.mcode).join(", "));
+        if (D.skippedHq.length) ok.push("HQ 직수출 줄은 손대지 않음: " + D.skippedHq.map((t) => t.row + "행 " + t.mcode).join(", "));
+        ok.push("직수출(JP·HQ) 줄의 재고 칸은 FOB 규격이라 채우지 않음");
+        add("직수출 MR", it);
+      }
     }
 
     if (res.keyCheck) {
@@ -3647,6 +3909,8 @@ return { writeViewSheets, checkBillingKeys, runAll, readSnapshotInfo, writeSnaps
         psiSap: fPsiSap.files[0] ? jsZipWrapper(await loadZip(fPsiSap.files[0])) : null,
         fh: fFh.files[0] ? jsZipWrapper(await loadZip(fFh.files[0])) : null,
         sellin: fSellin.files[0] ? jsZipWrapper(await loadZip(fSellin.files[0])) : null,
+        de: fDe.files[0] ? jsZipWrapper(await loadZip(fDe.files[0])) : null,
+        mx: fMx.files[0] ? jsZipWrapper(await loadZip(fMx.files[0])) : null,
         onSnapshotConfirm: (info) => { setStatus("스냅샷 저장 여부를 선택해주세요..."); return askSnapshot(info, "CW" + wk); },
       };
       let stockZip = null;
