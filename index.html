@@ -1722,8 +1722,13 @@ function resolveStockStatusCols(stockGrid, baseMondaySerial) {
     else if (cols.length === 0) problems.push("'" + n.toUpperCase() + "' 헤더 없음(5행)");
     else problems.push("'" + n.toUpperCase() + "' 헤더가 " + cols.length + "곳에 있음(" + cols.map((c) => CU.colLetter(c)).join(",") + ")");
   }
-  const w0 = isoWeekNumOfSerial(baseMondaySerial);
-  const w1 = isoWeekNumOfSerial(baseMondaySerial + 7);
+  // 주차 번호는 파일 4행이 스스로 계산한 값(Y4=이번 주, Z4=다음 주)과 맞춘다.
+  // 4행은 =WEEKNUM(Y5) (미국식, 일요일 시작)이라 2027년부터 ISO 주차와 1씩 어긋나는데,
+  // Production Plan 열의 4행(BE4=BI4 …)도 같은 방식으로 계산되므로 파일 안의 값끼리 비교하면 해마다 맞는다.
+  // 4행 값을 못 읽을 때만 ISO 주차로 계산한다.
+  const row4y = gnum(stockGrid, 4, 25), row4z = gnum(stockGrid, 4, 26);
+  const w0 = row4y != null ? Math.round(row4y) : isoWeekNumOfSerial(baseMondaySerial);
+  const w1 = row4z != null ? Math.round(row4z) : isoWeekNumOfSerial(baseMondaySerial + 7);
   const pp = found["production plan"] || [];
   const row4 = stockGrid.get(4) || new Map();
   const pickWeek = (wk) => {
