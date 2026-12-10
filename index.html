@@ -5,230 +5,60 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VW JP 대시보드</title>
 <style>
-:root{
-  --bg:#f5f6f4; --surface:#ffffff; --border:#dfe3de; --fg:#16201c; --fg-dim:#5b6660;
-  --accent:#0f6e64; --accent-fg:#ffffff;
-  --blue:#3d7fc4; --gray:#7a8079; --red:#c2504a;
-  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
-  --disp: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#12140f; --surface:#1b1e19; --border:#33372f; --fg:#eef0ea; --fg-dim:#a2ab9f;
-    --accent:#5fc9bb; --accent-fg:#0c1512;
-    --blue:#7fb4e8; --gray:#a4aaa1; --red:#e28a83;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#12140f; --surface:#1b1e19; --border:#33372f; --fg:#eef0ea; --fg-dim:#a2ab9f;
-  --accent:#5fc9bb; --accent-fg:#0c1512;
-  --blue:#7fb4e8; --gray:#a4aaa1; --red:#e28a83;
-  color-scheme: dark;
-}
+:root{--bg:#f6f6f4;--card:#fff;--line:#e4e4e0;--line2:#c9c9c4;--fg:#1d1d1b;--dim:#6b6b66;--mute:#9a9a94;--ok:#2f8f5b;--off:#c9c9c4;--warn:#b45309;--warnbg:#fdf3e7;--bad:#c2413a;--badbg:#fbeceb;--acc:#2563eb;--btn:#1d1d1b;--btnfg:#fff;--chip:#f1f1ee}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1d1d1c;--line:#2e2e2c;--line2:#4a4a47;--fg:#ececea;--dim:#a3a39e;--mute:#7c7c77;--ok:#5cc28b;--off:#4a4a47;--warn:#f0a65a;--warnbg:#33281b;--bad:#ef8a84;--badbg:#35201f;--acc:#7aa7ff;--btn:#ececea;--btnfg:#141413;--chip:#262625;color-scheme:dark}}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font-family:var(--disp);margin:0}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Segoe UI","Malgun Gothic",system-ui,sans-serif;font-size:14px}
 .wrap{max-width:560px;margin:0 auto;padding:28px 16px 64px}
-h1{font-size:1.3rem;font-weight:700;margin:0 0 4px}
-.sub{color:var(--fg-dim);font-size:0.85rem;margin:0 0 24px;line-height:1.5}
-
-.group-title{font-size:0.72rem;color:var(--fg-dim);text-transform:uppercase;letter-spacing:0.06em;margin:22px 0 8px;font-weight:600}
-.group-title:first-of-type{margin-top:0}
-.new-badge{font-size:0.62rem;background:var(--gray);color:var(--surface);padding:1px 7px;border-radius:999px;margin-left:6px;font-weight:600;vertical-align:1px;opacity:0.65}
-
-.upload-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px;flex-wrap:wrap}
-.upload-row.disabled{opacity:0.5}
-.upload-row.dropzone{border-style:dashed;border-color:var(--border);transition:border-color 0.12s,background-color 0.12s}
-.upload-row.dropzone.drag-over{border-style:solid;border-color:var(--accent);background:color-mix(in srgb, var(--accent) 10%, var(--surface))}
-.upload-row>div:first-child{min-width:0;flex:1 1 160px}
-.upload-row .label{font-size:0.9rem;font-weight:600}
-.upload-row .hint{font-size:0.74rem;color:var(--fg-dim);font-weight:400;margin-top:2px}
-.upload-row input[type=file]{max-width:100%;flex:none;font-size:0.76rem;color:var(--fg-dim)}
-.upload-row input[type=text]{width:90px;font-size:0.84rem;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--fg)}
-.upload-row input[type=date]{font-size:0.82rem;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--fg)}
-.filename{font-size:0.72rem;color:var(--accent);margin-top:2px;word-break:break-all}
-
-.run-btn{width:100%;background:var(--accent);color:var(--accent-fg);border:none;border-radius:10px;padding:14px;font-size:1rem;font-weight:700;margin:22px 0 0;cursor:pointer}
-.run-btn:disabled{opacity:0.5;cursor:not-allowed}
-.run-btn:not(:disabled):active{transform:scale(0.99)}
-
-.status-line{font-size:0.82rem;color:var(--fg-dim);text-align:center;margin-top:10px;min-height:1.2em}
-
-.result{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-top:16px;display:none}
-.result.show{display:block}
-.result h2{font-size:0.82rem;margin:0 0 10px;font-weight:700}
-.stat-line{display:flex;align-items:center;gap:8px;font-size:0.86rem;padding:4px 0}
-.dot{width:9px;height:9px;border-radius:50%;flex:none}
-.dot.blue{background:var(--blue)}
-.dot.gray{background:var(--gray)}
-.dot.red{background:var(--red)}
-.stat-line b{font-weight:700}
-
-.issue-list{margin-top:10px;border-top:1px solid var(--border);padding-top:10px}
-.issue-list .item{font-size:0.78rem;line-height:1.7;color:var(--fg-dim)}
-.issue-list .item b{color:var(--fg)}
-.issue-list .item.warn{color:var(--red)}
-.issue-list .item.warn b{color:var(--red)}
-
-.warn-box{background:color-mix(in srgb, var(--red) 12%, var(--surface));border:1px solid var(--red);border-radius:8px;padding:10px 12px;font-size:0.8rem;line-height:1.6;margin-bottom:12px}
-.warn-box b{color:var(--red)}
-
-.dl-row{display:flex;gap:8px;margin-top:16px}
-.dl-btn{flex:1;background:var(--accent);color:var(--accent-fg);border:none;border-radius:9px;padding:12px;text-align:center;font-size:0.84rem;font-weight:700;cursor:pointer;display:none}
-.dl-btn.show{display:block}
-
-.err{background:var(--red);color:#fff;border-radius:8px;padding:10px 12px;font-size:0.8rem;margin-top:10px;display:none}
-.err.show{display:block}
-
-.autodetect-overlay{position:fixed;inset:0;z-index:1000;background:color-mix(in srgb, var(--accent) 14%, transparent);backdrop-filter:blur(1px);display:none;align-items:center;justify-content:center;pointer-events:none;border:3px dashed var(--accent)}
-.autodetect-overlay.show{display:flex}
-.autodetect-overlay-text{background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:12px;padding:16px 22px;font-size:0.95rem;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,0.18);text-align:center;max-width:320px}
-.upload-row.auto-assigned{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 10%, var(--surface));transition:border-color 0.2s,background-color 0.2s}
-
-.autodetect-result{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:0 0 16px;display:none}
-.autodetect-result.show{display:block}
-.autodetect-result .item{font-size:0.78rem;line-height:1.7;color:var(--fg-dim)}
-.autodetect-result .item b{color:var(--fg)}
-.autodetect-result .item.warn{color:var(--red)}
-.autodetect-result .item.warn b{color:var(--red)}
-
-.date-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:6px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.date-card input[type=date]{font-size:1rem;padding:9px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--fg)}
-.date-card .cw-big{font-size:1.7rem;font-weight:700;color:var(--accent);line-height:1.1}
-.date-card .cw-sub{font-size:0.74rem;color:var(--fg-dim);margin-top:2px}
-.date-lab{font-size:0.72rem;color:var(--fg-dim);margin-bottom:4px}
-.date-warn{font-size:0.78rem;color:var(--red);margin:4px 2px 0;min-height:1em}
-details.adv{margin:10px 0 0}
-details.adv>summary{cursor:pointer;font-size:0.8rem;color:var(--fg-dim);padding:6px 2px}
-.banner{border-radius:10px;padding:12px 14px;font-weight:700;font-size:0.95rem;margin-bottom:12px}
-.banner.ok{background:color-mix(in srgb, var(--accent) 14%, var(--surface));color:var(--accent)}
-.banner.check{background:color-mix(in srgb, #d98a1f 16%, var(--surface));color:#9a5b00}
-.banner.stop{background:color-mix(in srgb, var(--red) 14%, var(--surface));color:var(--red)}
-.attn{border:1px solid color-mix(in srgb, #d98a1f 55%, var(--border));border-radius:10px;padding:10px 12px;margin-bottom:10px;background:color-mix(in srgb, #d98a1f 7%, var(--surface))}
-.attn h3{margin:0 0 4px;font-size:0.82rem}
-.attn .item{font-size:0.78rem;line-height:1.65;color:var(--fg)}
-details.ok-details{margin-top:8px}
-details.ok-details>summary{cursor:pointer;font-size:0.8rem;color:var(--fg-dim);padding:4px 0}
-.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:none;align-items:center;justify-content:center;z-index:2000;padding:16px}
-.modal-bg.show{display:flex}
-.modal{background:var(--surface);color:var(--fg);border-radius:12px;padding:20px;max-width:420px;width:100%;box-shadow:0 8px 32px rgba(0,0,0,0.3)}
-.modal h3{margin:0 0 8px;font-size:1rem}
-.modal p{margin:0 0 6px;font-size:0.84rem;line-height:1.6;color:var(--fg-dim)}
-.modal .btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-.modal .btns button{flex:1;padding:11px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--fg);font-size:0.85rem;cursor:pointer}
-.modal .btns button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top h1{font-size:18px;font-weight:600;margin:0}
+.when{font-size:13px;color:var(--dim);white-space:nowrap}
+.when input{font:inherit;color:var(--acc);background:none;border:none;padding:0;width:118px;cursor:pointer}
+.drop{margin-top:14px;border:1px dashed var(--line2);border-radius:10px;padding:16px;text-align:center;color:var(--dim);font-size:13px;cursor:pointer}
+.drop.over{border-color:var(--acc);color:var(--acc)}
+.cat{display:flex;justify-content:space-between;margin:18px 0 2px;font-size:13px;font-weight:600}
+.cat span:last-child{font-weight:400;color:var(--dim)}
+.row{display:flex;align-items:flex-start;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
+.row.over{background:var(--chip)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:5px;background:var(--off)}
+.dot.on{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+.nm{flex:1;min-width:0}
+.fn{color:var(--dim);font-size:12px;text-align:right;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note{font-size:12px;color:var(--dim);margin-top:2px}
+.note.warn{color:var(--warn)}.note.bad{color:var(--bad)}
+.run{width:100%;margin-top:18px;height:42px;border:none;border-radius:9px;background:var(--btn);color:var(--btnfg);font-size:14px;font-weight:600;cursor:pointer}
+.run:disabled{opacity:.5;cursor:default}
+.status{font-size:12px;color:var(--dim);text-align:center;margin-top:8px;min-height:16px}
+.stop{background:var(--badbg);color:var(--bad);border-radius:9px;padding:10px 12px;font-size:13px;margin-top:14px;display:none}
+.res{display:none;margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.met{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.m{background:var(--chip);border-radius:9px;padding:10px 12px}
+.ml{font-size:12px;color:var(--dim)}.mv{font-size:17px;font-weight:600;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ms{font-size:11px;color:var(--mute);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.dl button,.sub button,.sub select{height:38px;border:1px solid var(--line2);border-radius:9px;background:var(--card);color:var(--fg);font-size:13px;cursor:pointer}
+.dl button:disabled{opacity:.4;cursor:default}
+.sub{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:12px;color:var(--dim)}
+.sub button{padding:0 12px}.sub select{padding:0 8px}
+.hint{font-size:11px;color:var(--mute);margin-top:10px;line-height:1.6}
 </style>
 </head>
 <body>
-
-<div class="autodetect-overlay" id="autodetect-overlay">
-  <div class="autodetect-overlay-text">여기에 놓으면 파일 종류를 자동으로 인식해서 알맞은 칸에 배정합니다</div>
-</div>
-
-<div class="wrap">
-  <h1>VW JP 대시보드</h1>
-  <p class="sub">날짜를 정하고 파일을 올린 뒤 실행하면 브라우저 안에서 바로 처리됩니다 (서버로 전송되지 않습니다). 파일은 페이지 아무 곳에나 한꺼번에 끌어다 놓아도 종류를 알아서 찾아 넣습니다.</p>
-  <div class="autodetect-result" id="autodetect-result"></div>
-
-  <div class="date-card">
-    <div>
-      <div class="date-lab">기준 날짜 (아무 요일이나 가능)</div>
-      <input type="date" id="f-cwdate">
-    </div>
-    <div style="font-size:1.4rem;color:var(--fg-dim)">→</div>
-    <div>
-      <div class="cw-big" id="cw-big">CW--</div>
-      <div class="cw-sub" id="cw-sub">이 주 월요일 기준으로 SAP·스냅샷·빌링에 적용됩니다</div>
-    </div>
+<div class="wrap"><div class="card">
+  <div class="top"><h1>VW JP 주간 업데이트</h1><div class="when"><span id="cw">CW--</span> · <input type="date" id="f-date" title="기준 날짜 바꾸기"></div></div>
+  <div class="drop" id="drop">파일을 한꺼번에 끌어다 놓기 · 종류는 알아서 찾아요<input type="file" id="pick" multiple accept=".xlsx,.XLSX,.xlsm" style="display:none"></div>
+  <div id="slots"></div>
+  <button class="run" id="run">실행</button>
+  <div class="status" id="status"></div>
+  <div class="stop" id="stop"></div>
+  <div class="res" id="res">
+    <div class="met" id="met"></div>
+    <div class="dl"><button id="dl-master">마스터 받기</button><button id="dl-stock" disabled>주간재고 받기</button></div>
+    <div class="sub">예상실적 확정 저장 <select id="s-ch"><option>1차</option><option>2차</option><option>3차</option></select><button id="s-exp">저장</button><span id="sub-msg"></span></div>
   </div>
-  <div class="date-warn" id="date-warn"></div>
-
-  <div class="group-title">필수</div>
-  <div class="upload-row dropzone">
-    <div>
-      <div class="label">마스터 파일</div>
-      <div class="hint">VW_JP_오더_선적_생산계획…xlsx</div>
-      <div class="filename" id="fn-master"></div>
-    </div>
-    <input type="file" id="f-master" accept=".xlsx">
-  </div>
-  <div class="upload-row dropzone">
-    <div><div class="label">네덜란드 빌링 Raw</div><div class="hint">스페인과 같이 올려야 합니다</div><div class="filename" id="fn-nl"></div></div>
-    <input type="file" id="f-nl" accept=".xlsx">
-  </div>
-  <div class="upload-row dropzone">
-    <div><div class="label">스페인 빌링 Raw</div><div class="filename" id="fn-es"></div></div>
-    <input type="file" id="f-es" accept=".xlsx">
-  </div>
-  <div class="upload-row dropzone">
-    <div>
-      <div class="label">주간재고 (Stock Status) 파일</div>
-      <div class="hint">PIC 는 홍현제 행만 채웁니다</div>
-      <div class="filename" id="fn-stock"></div>
-    </div>
-    <input type="file" id="f-stock" accept=".xlsx">
-  </div>
-  <input type="hidden" id="f-pic" value="홍현제">
-
-  <div class="group-title">올릴 때만 반영</div>
-  <div class="upload-row dropzone">
-    <div><div class="label">Forecast Hankook (윈터타이어)</div><div class="filename" id="fn-fh"></div></div>
-    <input type="file" id="f-fh" accept=".xlsx">
-  </div>
-  <div class="upload-row dropzone">
-    <div><div class="label">PSI SAP RAW (네덜란드)</div><div class="hint">가공하지 않은 원본 그대로</div><div class="filename" id="fn-psisap"></div></div>
-    <input type="file" id="f-psisap" accept=".xlsx">
-  </div>
-  <div class="upload-row dropzone">
-    <div><div class="label">직수출 MR · 독일 (볼프스부르크)</div><div class="hint">Golf FOB orders 파일 → 주간재고 VW EU 줄 MR</div><div class="filename" id="fn-de"></div></div>
-    <input type="file" id="f-de" accept=".xlsx">
-  </div>
-  <div class="upload-row dropzone">
-    <div><div class="label">직수출 MR · 멕시코</div><div class="hint">FORECAST HANKOOK GOLF VWM 파일 → 주간재고 VW MX 줄 MR</div><div class="filename" id="fn-mx"></div></div>
-    <input type="file" id="f-mx" accept=".xlsx">
-  </div>
-  <div class="upload-row dropzone">
-    <div><div class="label">Sellin 원본</div><div class="hint">가공하지 않은 원본 그대로</div><div class="filename" id="fn-sellin"></div></div>
-    <input type="file" id="f-sellin" accept=".xlsx">
-  </div>
-
-  <details class="adv">
-    <summary>고급: Forecast Hankook 날짜를 따로 지정</summary>
-    <div class="upload-row">
-      <div>
-        <div class="label">FH 기준 날짜</div>
-        <div class="hint">비워 두거나 위 날짜와 같게 두면 위 날짜를 씁니다. FH 파일을 받은 날이 다를 때만 바꾸세요</div>
-      </div>
-      <input type="date" id="f-fhdate">
-    </div>
-  </details>
-
-  <button class="run-btn" id="run-btn">실행</button>
-  <div class="status-line" id="status-line"></div>
-  <div class="err" id="err-box"></div>
-
-  <div class="result" id="result-box">
-    <div id="result-body"></div>
-  </div>
-
-  <div class="dl-row">
-    <button class="dl-btn" id="dl-master">⬇ 마스터 파일 다운로드</button>
-    <button class="dl-btn" id="dl-stock">⬇ Stock Status 다운로드</button>
-  </div>
-</div>
-
-<div class="modal-bg" id="snap-modal">
-  <div class="modal">
-    <h3>MR 스냅샷을 저장하시겠습니까?</h3>
-    <p id="snap-msg"></p>
-    <div class="btns">
-      <button class="primary" id="snap-save">저장하고 계속</button>
-      <button id="snap-skip">저장 없이 계속</button>
-      <button id="snap-cancel">취소</button>
-    </div>
-  </div>
-</div>
-
+  <div class="hint">브라우저 안에서만 처리해요 (서버로 보내지 않음) · 안 올린 파일은 지난 값을 그대로 쓰고 이력에 '이월'로 남겨요 · 오더 수치는 받은 마스터를 엑셀에서 열면 다시 계산돼요</div>
+</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 // ==== xlsx_patch.js (namespaced as XP) ====
@@ -254,6 +84,8 @@ function decodeXmlEntities(s) {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d))
     .replace(/&amp;/g, "&");
 }
 
@@ -323,9 +155,23 @@ function extractInner(fullMatch) {
  * Write a numeric value into an existing cell. Preserves the style (`s`)
  * attribute; drops `t=` and any formula (<f>). NaN/Infinity -> blank cell.
  */
+// 행 안에 없는 셀은 열 순서에 맞춰 새로 끼워 넣는다 (빈 칸 서식이 없는 줄도 채울 수 있게)
+function insertCell(rowXml, ref, cellXml) {
+  const colOf = (r) => { let n = 0; for (const ch of r.replace(/\d+/g, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n; };
+  const want = colOf(ref);
+  rowXml = rowXml.replace(/^(<row\b[^>]*?)\sspans="[^"]*"/, "$1");
+  if (/^<row\b[^>]*\/>$/.test(rowXml.trim())) return rowXml.trim().replace(/\/>$/, ">" + cellXml + "</row>");
+  const re = /<c r="([A-Z]+)\d+"/g; let m;
+  while ((m = re.exec(rowXml))) if (colOf(m[1]) > want) return rowXml.slice(0, m.index) + cellXml + rowXml.slice(m.index);
+  const end = rowXml.lastIndexOf("</row>");
+  return rowXml.slice(0, end) + cellXml + rowXml.slice(end);
+}
 function writeNumber(xml, ref, num) {
   const cell = findCell(xml, ref);
-  if (!cell) throw new Error("셀을 찾을 수 없습니다: " + ref);
+  if (!cell) {
+    if (num === null || num === undefined || num === "" || (typeof num === "number" && !Number.isFinite(num))) return xml;
+    return insertCell(xml, ref, `<c r="${ref}"><v>${formatNumber(num)}</v></c>`);
+  }
   if (typeof num === "number" && !Number.isFinite(num)) num = null;
   const attrs = stripTypeAttr(cell.attrs);
   const replacement =
@@ -3380,614 +3226,898 @@ async function runForecastHankookPipeline(masterZip, fhZip, cwDate) {
 return { fillDirectExportMr, findDeTable, findMxTable, parseLoadingCw, resolveStockStatusCols, writeViewSheets, checkBillingKeys, runAll, readSnapshotInfo, writeSnapshot, patchMrTrendCorp, snapWeekLabel, patchBillingSheet, refreshAnchorCaches, writeMrCaches, freezePastWeeksV2, removeCalcChain, computeMr, diffMr, pickDataRow, anchorFromInput, parseGrid, resolveSheetXml, resolveSharedStrings, runBillingPipeline, runStockStatusPipeline, runSellinPipeline, runPsiSapPipeline, runForecastHankookPipeline, checkMrCoverage, isoWeekInfo, cwAnchorText, readAnchorStates, restoreMonthlyMrLinks, widenFhRange, freezePastWeeks, forceFullCalcOnLoad, resolveOfStockCols, mondaySerialOfDate };
 })();
 
+
+</script>
+<script>
+// VW JP 오더 마스터 — 원본 파싱 · 데이터/이력 작성 코어 (브라우저/노드 공용)
+// zipLike = JSZip 인스턴스. 모든 파서는 { rows:[...], check:{...} } 를 돌려준다.
+// 데이터 행: [구분, 법인, M-Code, 항목, 주시작(엑셀일련), 월(yyyymm), 수량, 출처]
+const CORE = (function () {
+  // ---------- 날짜 ----------
+  const EPOCH = 25569;
+  const toSerial = (d) => Math.round(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) / 86400000) + EPOCH;
+  const fromSerial = (s) => new Date((s - EPOCH) * 86400000);
+  const mondayOf = (s) => { const d = fromSerial(s); const wd = (d.getUTCDay() + 6) % 7; return s - wd; };
+  const isoMonday = (y, w) => { const j4 = toSerial(new Date(Date.UTC(y, 0, 4))); return mondayOf(j4) + (w - 1) * 7; };
+  const ymOfWeek = (mon) => { const t = fromSerial(mon + 3); return t.getUTCFullYear() * 100 + t.getUTCMonth() + 1; }; // 목요일 기준 월
+  // 주(월~금 5일)를 영업일 비율로 월에 나눔 (기존 '월 배분표'와 같은 방식)
+  const splitWeek = (mon, q) => { const m = new Map(); for (let d = 0; d < 5; d++) { const ym = ymOfDay(mon + d); m.set(ym, (m.get(ym) || 0) + q / 5); } return [...m]; };
+  const ymOfDay = (s) => { const t = fromSerial(s); return t.getUTCFullYear() * 100 + t.getUTCMonth() + 1; };
+  const mrRows = (corp, m, mon, q, src) => splitWeek(mon, q).map(([ym, v]) => ["MR", corp, m, "MR", mon, ym, v, src]);
+  const ymOf = (s) => { const t = fromSerial(s); return t.getUTCFullYear() * 100 + t.getUTCMonth() + 1; };
+  const isoWeek = (mon) => { const t = fromSerial(mon + 3); const y = t.getUTCFullYear(); return { y, w: Math.round((mon - isoMonday(y, 1)) / 7) + 1 }; };
+  const cwLabel = (mon) => { const { y, w } = isoWeek(mon); return y + "-CW" + String(w).padStart(2, "0"); };
+  const addMonths = (ym, k) => { let y = Math.floor(ym / 100), m = (ym % 100) + k; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return y * 100 + m; };
+
+  // ---------- XML ----------
+  const dec = (s) => String(s).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d)).replace(/&amp;/g, "&");
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const colNum = (L) => { let n = 0; for (const c of L) n = n * 26 + c.charCodeAt(0) - 64; return n; };
+  const colL = (n) => { let s = ""; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
+  const norm = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+  const normPN = (s) => String(s == null ? "" : s).replace(/\s+/g, "").toUpperCase();
+  const num = (v) => { if (typeof v === "number") return v; if (v == null) return 0; const n = Number(String(v).trim().replace(/,/g, "")); return Number.isFinite(n) ? n : 0; };
+
+  async function txt(zip, p) { const f = zip.file(p); return f ? f.async("string") : null; }
+  async function sheetList(zip) {
+    const wb = await txt(zip, "xl/workbook.xml"), rels = await txt(zip, "xl/_rels/workbook.xml.rels");
+    const relMap = {}; for (const m of rels.matchAll(/<Relationship\b[^>]*>/g)) { const id = /Id="([^"]+)"/.exec(m[0]), t = /Target="([^"]+)"/.exec(m[0]); if (id && t) relMap[id[1]] = t[1]; }
+    const out = [];
+    for (const m of wb.matchAll(/<sheet\b[^>]*\/?>/g)) {
+      const name = dec((/name="([^"]*)"/.exec(m[0]) || [])[1] || ""); const rid = (/r:id="([^"]+)"/.exec(m[0]) || [])[1];
+      let t = relMap[rid] || ""; t = t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.?\//, "");
+      out.push({ name, path: t, hidden: /state="(hidden|veryHidden)"/.test(m[0]) });
+    }
+    return out;
+  }
+  const ssCache = new WeakMap();
+  async function shared(zip) {
+    if (ssCache.has(zip)) return ssCache.get(zip);
+    const x = await txt(zip, "xl/sharedStrings.xml"); const arr = [];
+    if (x) for (const m of x.matchAll(/<si>([\s\S]*?)<\/si>/g)) arr.push(dec([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((t) => t[1]).join("")));
+    ssCache.set(zip, arr); return arr;
+  }
+  function cellVal(attrs, inner, ss) {
+    const t = (/\st="([^"]*)"/.exec(attrs) || [])[1];
+    const v = (/<v>([\s\S]*?)<\/v>/.exec(inner) || [])[1];
+    if (t === "s") return v == null ? null : ss[+v];
+    if (t === "inlineStr") { const tt = /<t[^>]*>([\s\S]*?)<\/t>/.exec(inner); return tt ? dec(tt[1]) : ""; }
+    if (t === "str") return v == null ? "" : dec(v);
+    if (t === "e" || t === "b") return v == null ? null : v;
+    return v == null || v === "" ? null : parseFloat(v);
+  }
+  // 시트 → [ [행번호, Map(열번호→값)] ... ]. cols 를 주면 그 열만 읽는다 (큰 파일용)
+  function grid(xml, ss, cols, maxRow) {
+    const out = new Map();
+    const want = cols ? new Set(cols) : null;
+    const rowRe = /<row\b[^>]*\br="(\d+)"[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g; let rm;
+    while ((rm = rowRe.exec(xml))) {
+      const r = +rm[1]; if (maxRow && r > maxRow) break;
+      const body = rm[2] || ""; const row = new Map();
+      const cRe = /<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g; let cm;
+      while ((cm = cRe.exec(body))) {
+        const c = colNum(cm[1]); if (want && !want.has(c)) continue;
+        const v = cellVal(cm[2], cm[3] || "", ss); if (v != null && v !== "") row.set(c, v);
+      }
+      if (row.size) out.set(r, row);
+    }
+    return out;
+  }
+  async function readSheet(zip, name, opts) {
+    opts = opts || {};
+    const list = await sheetList(zip); const sh = name ? list.find((s) => s.name === name) : list[0];
+    if (!sh) return null;
+    const xml = await txt(zip, sh.path); const ss = await shared(zip);
+    if (opts.headerRow && opts.headers) {
+      const top = grid(xml, ss, null, opts.headerRow);
+      const hdr = top.get(opts.headerRow) || new Map(); const cols = [];
+      for (const [c, v] of hdr) if (opts.headers.includes(String(v).trim())) cols.push(c);
+      return { name: sh.name, hdr, g: grid(xml, ss, cols.length ? cols.concat(opts.extraCols || []) : null) };
+    }
+    return { name: sh.name, g: grid(xml, ss, null, opts.maxRow) };
+  }
+  const hdrIndex = (hdrMap) => { const m = {}; for (const [c, v] of hdrMap) { const k = String(v).trim(); if (!(k in m)) m[k] = c; } return m; };
+
+  // ---------- 마스터 품목 ----------
+  // items: [{구분, 법인, M, PN, MR출처, MRplant, shipto}]
+  const CN_SHIP = { P31OE: "Netherland", P31OF: "Netherland", P36O0: "Spain", P36O3: "Spain", P36O6: "Spain", E026137: "DE 직수출" };
+  const SELLIN_CORP = { Netherland: "Netherland", Spain: "Spain", "OE Sales Team 2": "DE 직수출" };
+
+  // ---------- 1. Sell-In PSI ----------
+  async function parseSellin(zip, items, base) {
+    const H = ["Channel", "HRCY-LV", "HRCY-NM-2", "HRCY-NM-3", "HRCY-CD-7", "onhandAtpQty", "intransitAtDockQty", "intransitOwQty", "epcCyQty", "epcFactoryQty", "nonCyEpcProdQty", "actLmM01Qty"];
+    const OPT = ["prodPlanCurWkQty", "prodPlanNxtW01Qty"];
+    const s = await readSheet(zip, null, { headerRow: 1, headers: H.concat(OPT) });
+    const ix = hdrIndex(s.hdr); for (const h of H) if (!(h in ix)) throw new Error("Sell-In PSI: '" + h + "' 열이 없습니다");
+    const want = new Set(items.filter((i) => i.구분 === "오더" || i.법인 === "DE 직수출").map((i) => i.법인 + "|" + i.M));
+    const rows = []; let ch = null, n2 = null, n3 = null, hits = 0;
+    const prevYm = addMonths(ymOf(base), -1);
+    const STK = [["ATP", "onhandAtpQty"], ["DOCK", "intransitAtDockQty"], ["WATER", "intransitOwQty"], ["CY", "epcCyQty"], ["FACTORY", "epcFactoryQty"], ["생산중", "nonCyEpcProdQty"]];
+    for (const [k, h] of [["W0", "prodPlanCurWkQty"], ["W1", "prodPlanNxtW01Qty"]]) if (h in ix) STK.push([k, h]);
+    const keys = [...s.g.keys()].sort((a, b) => a - b);
+    for (const r of keys) {
+      if (r < 4) continue;
+      const g = s.g.get(r), get = (h) => g.get(ix[h]);
+      if (get("Channel") != null) ch = String(get("Channel"));
+      if (get("HRCY-NM-2") != null) n2 = String(get("HRCY-NM-2"));
+      if (get("HRCY-NM-3") != null) n3 = String(get("HRCY-NM-3"));
+      if (ch !== "OE" || num(get("HRCY-LV")) !== 7 || n2 !== "Europe OE") continue;
+      const corp = SELLIN_CORP[n3]; const m = Math.round(num(get("HRCY-CD-7")));
+      if (!corp || !want.has(corp + "|" + m)) continue;
+      hits++;
+      if (corp !== "DE 직수출") for (const [k, h] of STK) rows.push(["재고", corp, m, k, base, ymOf(base), num(get(h)), "Sell-In PSI"]);
+      rows.push(["실적", corp, m, "월실적", null, prevYm, num(get("actLmM01Qty")), "Sell-In PSI"]);
+    }
+    return { rows, check: { 품목: hits, ATP합: rows.filter((x) => x[3] === "ATP").reduce((a, x) => a + x[6], 0) } };
+  }
+
+  // ---------- 2. 역외산 SAP PSI (NL Octavia·Kamiq 주차 MR) ----------
+  async function parseSap(zip, items, base) {
+    const s = await readSheet(zip, null, { maxRow: 2000 });
+    const hdr = s.g.get(1); const ix = hdrIndex(hdr);
+    if (!("M-code" in ix) || !("Plant" in ix) || !("MR 1W" in ix)) throw new Error("역외산 SAP PSI: 'M-code / Plant / MR 1W' 열이 없습니다");
+    const targets = items.filter((i) => i.MR출처 === "역외산 PSI");
+    const rows = []; let cnt = 0;
+    for (const [r, g] of s.g) {
+      if (r < 2) continue;
+      const m = Math.round(num(g.get(ix["M-code"]))), p = String(g.get(ix["Plant"]) || "").trim();
+      const it = targets.find((i) => i.M === m && String(i.MRplant) === p); if (!it) continue;
+      cnt++;
+      for (let n = 1; n <= 20; n++) { const c = ix["MR " + n + "W"]; if (!c) break; const q = num(g.get(c)); const mon = base + 7 * (n - 1); if (q) rows.push(...mrRows(it.법인, m, mon, q, "역외산 PSI")); }
+    }
+    return { rows, check: { 품목: cnt, 원본줄: s.g.size - 1, MR합: rows.reduce((a, x) => a + x[6], 0) } };
+  }
+
+  // ---------- 3. 스페인 PSI (ES Simulation, ENLOG ON/OFF · VW PT 시트 주별 Outbound) ----------
+  async function parseEs(zip, items, base) {
+    const list = await sheetList(zip); const ss = await shared(zip);
+    const targets = new Set(items.filter((i) => i.MR출처 === "스페인 PSI").map((i) => i.M));
+    const series = {}; // m -> [ {key, map} ]
+    for (const sh of list.filter((x) => /STOCK SIMULATION/i.test(x.name))) {
+      const g = grid(await txt(zip, sh.path), ss, null, 500);
+      for (let r = 1; r <= 4; r++) {
+        const row = g.get(r); if (!row) continue;
+        for (const [c, v] of row) {
+          if (String(v).trim() !== "M-Code") continue;
+          const m = Math.round(num(row.get(c + 1))); if (!targets.has(m)) continue;
+          let wr = null; for (let rr = r; rr < 80; rr++) if (g.get(rr) && String(g.get(rr).get(c) || "").trim() === "WW") { wr = rr; break; }
+          if (!wr) continue;
+          const mp = new Map(); let yr = null, last = null;
+          for (let rr = wr + 1; rr < wr + 200; rr++) {
+            const row2 = g.get(rr); if (!row2) break; const w = row2.get(c); if (typeof w !== "number") break;
+            if (yr == null) { const bw = isoWeek(base); yr = w >= bw.w - 1 ? bw.y : bw.y + 1; } else if (w < last) yr++;
+            last = w; const q = num(row2.get(c + 2)); if (q) mp.set(isoMonday(yr, w), q);
+          }
+          const key = [...mp].map((e) => e.join(":")).join(",");
+          series[m] = series[m] || []; if (!series[m].some((x) => x.key === key)) series[m].push({ key, mp, sheet: sh.name });
+        }
+      }
+    }
+    const rows = [];
+    for (const m of Object.keys(series)) for (const s of series[m]) for (const [mon, q] of s.mp) if (mon >= base) rows.push(...mrRows("Spain", +m, mon, q, "스페인 PSI"));
+    return { rows, check: { 품목: Object.keys(series).length, 중복제거: Object.values(series).filter((s) => s.length > 1).length, MR합: rows.reduce((a, x) => a + x[6], 0) } };
+  }
+
+  // ---------- 3'. 스페인 PSI — 마스터의 'PSI Raw_ES' 표(파워쿼리 쿼리1)에서 주별 MR ----------
+  // 엑셀 계산 시트와 같은 규칙: 날짜가 속한 주(월요일)로 묶고, 기준주 이후만.
+  async function parseEsRaw(zip, items, base) {
+    const sh = (await sheetList(zip)).find((s) => s.name === "PSI Raw_ES");
+    if (!sh) throw new Error("마스터에 'PSI Raw_ES' 시트가 없습니다");
+    const g = grid(await txt(zip, sh.path), await shared(zip));
+    let hr = null; const ix = {};
+    for (const r of [...g.keys()].sort((a, b) => a - b)) {
+      if (r > 60) break; const row = g.get(r);
+      if ([...row.values()].some((v) => String(v).trim() === "MCode")) { hr = r; for (const [c, v] of row) ix[String(v).trim()] = c; break; }
+    }
+    if (!hr || !ix.Date || !ix.Outbound) throw new Error("PSI Raw_ES 에서 'MCode · Date · Outbound' 머리글을 찾지 못했습니다");
+    const targets = new Set(items.filter((i) => i.MR출처 === "스페인 PSI").map((i) => i.M));
+    const agg = new Map(), found = new Set(); let n = 0, file = "", qd = null;
+    for (const [r, row] of g) {
+      if (r <= hr) continue;
+      const m = Math.round(num(row.get(ix.MCode))), d = row.get(ix.Date); if (!m || typeof d !== "number") continue;
+      n++; if (!file && ix["원본파일"]) file = String(row.get(ix["원본파일"]) || "");
+      const q0 = ix["조회일"] ? row.get(ix["조회일"]) : null; if (typeof q0 === "number") qd = qd == null ? q0 : Math.max(qd, q0);
+      if (!targets.has(m)) continue; found.add(m);
+      const mon = mondayOf(Math.floor(d)); if (mon < base) continue;
+      const q = num(row.get(ix.Outbound)); if (!q) continue;
+      const k = m + "|" + mon; agg.set(k, (agg.get(k) || 0) + q);
+    }
+    const rows = [].concat(...[...agg].map(([k, q]) => { const [m, mon] = k.split("|"); return mrRows("Spain", +m, +mon, q, "스페인 PSI"); }));
+    return { rows, file, 조회일: qd, missing: [...targets].filter((m) => !found.has(m)),
+      check: { 파일: (file.split("_")[0] || "-"), 행: n, 품목: found.size + "/" + targets.size, MR합: rows.reduce((a, x) => a + x[6], 0) } };
+  }
+
+  // ---------- 3''. 스페인 PSI 원본 → 'PSI Raw_ES' 표와 같은 줄 (파워쿼리와 같은 규칙) ----------
+  // ENLOG OFF → VW PT 순서, 규격 블록마다 아래쪽 일별 표(Week · Date · YYYYMM · Inbound · Outbound)를 조회일부터 읽음. 같은 M-Code 는 먼저 나온 시트만.
+  async function parseEsFile(zip, items, base, fileName) {
+    const list = await sheetList(zip); const ss = await shared(zip);
+    const ORDER = [[/ENLOG\s*OFF/i, "ENLOG_OFF"], [/VW\s*PT/i, "VW_PT"]];
+    const targets = new Set(items.filter((i) => i.MR출처 === "스페인 PSI").map((i) => i.M));
+    const psi = [], seen = new Set(); let qd = null;
+    for (const [re, tag] of ORDER) {
+      const sh = list.find((x) => re.test(x.name) && /SIMULATION/i.test(x.name)); if (!sh) continue;
+      const g = grid(await txt(zip, sh.path), ss);
+      const at = (r, c) => (g.get(r) ? g.get(r).get(c) : undefined);
+      for (let r = 1; r <= 4; r++) {
+        const row = g.get(r); if (!row) continue;
+        for (const [c, v] of [...row]) {
+          if (String(v).trim() !== "M-Code") continue;
+          const m = Math.round(num(row.get(c + 1))); if (!targets.has(m) || seen.has(m)) continue;
+          let size = "", wr = null, dr = null;
+          for (let rr = r; rr < 80; rr++) { if (String(at(rr, c) || "").trim() === "Size") size = String(at(rr, c + 1) || ""); if (!wr && String(at(rr, c) || "").trim() === "WW") wr = rr; if (!dr && String(at(rr, c) || "").trim() === "Week" && String(at(rr, c + 1) || "").trim() === "Date") { dr = rr; break; } }
+          if (!dr) continue;
+          const q0 = wr ? at(wr + 1, c + 6) : null; const qday = typeof q0 === "number" ? Math.floor(q0) : base; qd = qd == null ? qday : Math.min(qd, qday);
+          seen.add(m);
+          for (let rr = dr + 2; rr < dr + 1000; rr++) { const d = at(rr, c + 1); if (typeof d !== "number") { if (at(rr, c) == null) break; continue; } if (Math.floor(d) < qday) continue; psi.push([m, tag, size, Math.floor(d), num(at(rr, c + 4)), qday]); }
+        }
+      }
+    }
+    if (!psi.length) throw new Error("스페인 PSI: ENLOG OFF · VW PT 시트에서 규격 표를 찾지 못했습니다 (파일 형식이 바뀐 것 같습니다)");
+    const lab = cwLabel(mondayOf(qd)); const out = psi.map((p) => [p[0], p[1], p[2], p[3], p[4], p[5], lab, fileName || ""]);
+    const agg = new Map();
+    for (const p of psi) { const mon = mondayOf(p[3]); if (mon < base || !p[4]) continue; const k = p[0] + "|" + mon; agg.set(k, (agg.get(k) || 0) + p[4]); }
+    const rows = [].concat(...[...agg].map(([k, q]) => { const [m, mon] = k.split("|"); return mrRows("Spain", +m, +mon, q, "스페인 PSI"); }));
+    return { rows, psi: out, 조회일: mondayOf(qd), missing: [...targets].filter((m) => !seen.has(m)),
+      check: { 판: lab.slice(5), 품목: seen.size + "/" + targets.size, MR합: rows.reduce((a, x) => a + x[6], 0) } };
+  }
+
+  // ---------- 팀 사계/롤링 파일 (RAW: 담당자 행 → 판계 · 롤링 판) ----------
+  // 지법인 + M-Code (+ 업체세부: OE Sales Team 2 → VW EU = 독일, VW MX = 멕시코), Plant 는 더함
+  async function parseTeam(zip, items, base, pic) {
+    const s = await readSheet(zip, "RAW"); if (!s) throw new Error("팀 파일에 'RAW' 시트가 없습니다");
+    let hr = null, ix = {};
+    for (let r = 1; r <= 10 && !hr; r++) { const row = s.g.get(r); if (!row) continue; const m = {}; for (const [c, v] of row) { const k = String(v).replace(/\s+/g, " ").trim(); if (!(k in m)) m[k] = c; } if (m["YYYYMM"] && m["구분"] && m["Material"]) { hr = r; ix = m; } }
+    if (!hr) throw new Error("팀 파일 RAW 에서 'YYYYMM · 구분 · Material' 머리글을 찾지 못했습니다");
+    const cU = ix["업데이트 시점"], cQ = ix["Sell-in Qty"], cP = ix["담당자"], cJ = ix["지법인"], cB = ix["업체세부"];
+    if (!cU || !cQ || !cP || !cJ) throw new Error("팀 파일 RAW 에 '업데이트 시점 · Sell-in Qty · 담당자 · 지법인' 열이 없습니다");
+    const known = new Set(items.map((i) => i.법인 + "|" + i.M));
+    const corpOf = (j, b) => { j = String(j || "").trim(); b = String(b || "").trim().toUpperCase(); if (j === "Netherland" || j === "Spain") return j; if (j === "OE Sales Team 2") return b === "VW MX" ? "MX 직수출" : "DE 직수출"; return null; };
+    const plan = new Map(), roll = new Map(), extra = new Set(); let n = 0;
+    for (const [r, row] of s.g) {
+      if (r <= hr || String(row.get(cP) || "").trim() !== pic) continue;
+      const ym = Math.round(num(row.get(ix["YYYYMM"]))), kind = String(row.get(ix["구분"]) || "").trim(), up = Math.round(num(row.get(cU)));
+      const corp = corpOf(row.get(cJ), cB ? row.get(cB) : ""), m = Math.round(num(row.get(ix["Material"]))), q = num(row.get(cQ));
+      if (!ym || !up || !m) continue; n++;
+      if (!corp || !known.has(corp + "|" + m)) { extra.add(m); continue; }
+      const tgt = kind === "사업계획" ? plan : kind === "Rolling" ? roll : null; if (!tgt) continue;
+      const k = up + "|" + corp + "|" + m + "|" + ym; tgt.set(k, (tgt.get(k) || 0) + q);
+    }
+    // 판계: 대상 연도 전년도에 만든 사업계획 중 최신 판
+    const planVers = [...new Set([...plan.keys()].map((k) => +k.split("|")[0]))].sort((a, b) => a - b);
+    const planRows = [];
+    for (const [k, q] of plan) { const [up, corp, m, ym] = k.split("|"); const y = Math.floor(+ym / 100); const best = planVers.filter((v) => Math.floor(v / 100) === y - 1).pop(); if (+up === best) planRows.push([base, "판계", up, corp, +m, +ym, Math.round(q)]); }
+    // 롤링: 최근 6판
+    const rollVers = [...new Set([...roll.keys()].map((k) => +k.split("|")[0]))].sort((a, b) => a - b).slice(-6);
+    const rollRows = [...roll].filter(([k]) => rollVers.includes(+k.split("|")[0])).map(([k, q]) => { const [up, corp, m, ym] = k.split("|"); return [base, "롤링", up, corp, +m, +ym, Math.round(q)]; });
+    const cur = ymOf(base); const auto = rollVers.filter((v) => v < cur).pop() || null;
+    const planUsed = [...new Set(planRows.map((r) => r[2]))];
+    return { planRows, rollRows, rollVers, auto, hasCur: rollVers.includes(cur), cur,
+      check: { 행: n, 판계: planUsed.join("·") || "-", 롤링판: rollVers.join("·") || "-", 마스터에없는규격: [...extra].join(", ") || "-" } };
+  }
+
+  // ---------- 4. 윈터 FC (Forecast Hankook) ----------
+  async function parseFc(zip, items, base) {
+    const s = await readSheet(zip, null, { maxRow: 500 });
+    const hdr = s.g.get(1) || new Map(); const wk = [];
+    for (const [c, v] of hdr) { const m = /^(\d{4})\s+(\d{1,2})$/.exec(String(v).trim()); if (m) wk.push([c, isoMonday(+m[1], +m[2])]); }
+    const byPn = {}; for (const i of items.filter((x) => x.MR출처 === "윈터 FC")) byPn[normPN(i.PN)] = i;
+    const rows = [], miss = [];
+    for (const [r, g] of s.g) {
+      if (r < 2) continue; const pn = normPN(g.get(1)); if (!pn) continue;
+      const it = byPn[pn]; if (!it) { miss.push(pn); continue; }
+      for (const [c, mon] of wk) { const q = num(g.get(c)); if (q && mon >= base) rows.push(...mrRows(it.법인, it.M, mon, q, "윈터 FC")); }
+    }
+    return { rows, check: { 품번: Object.keys(byPn).length, 마스터에없는품번: miss.join(", ") || "-", MR합: rows.reduce((a, x) => a + x[6], 0) } };
+  }
+
+  // ---------- 5. 중국산 오더 현황 (ETA → 입고 예정) ----------
+  async function parseCn(zip, items, base) {
+    const H = ["Material", "Ship-to party", "Order Qty.", "Confirmed Qty.", "ETA Date"];
+    const s = await readSheet(zip, null, { headerRow: 1, headers: H });
+    const ix = hdrIndex(s.hdr); for (const h of H) if (!(h in ix)) throw new Error("중국산 오더: '" + h + "' 열이 없습니다");
+    const want = new Set(items.map((i) => i.법인 + "|" + i.M)); const agg = new Map(); let n = 0;
+    for (const [r, g] of s.g) {
+      if (r < 2) continue; n++;
+      const corp = CN_SHIP[String(g.get(ix["Ship-to party"]) || "").trim()]; const m = Math.round(num(g.get(ix["Material"])));
+      const eta = g.get(ix["ETA Date"]); if (!corp || typeof eta !== "number" || !want.has(corp + "|" + m)) continue;
+      const mon = mondayOf(Math.floor(eta)); if (mon < base) continue;
+      const q = num(g.get(ix["Confirmed Qty."])) || num(g.get(ix["Order Qty."]));
+      const k = corp + "|" + m + "|" + mon; agg.set(k, (agg.get(k) || 0) + q);
+    }
+    const rows = [...agg].map(([k, q]) => { const [c, m, mon] = k.split("|"); return ["입고", c, +m, "ETA", +mon, ymOfWeek(+mon), q, "중국산 오더"]; });
+    return { rows, check: { 원본줄: n, 입고합: rows.reduce((a, x) => a + x[6], 0) } };
+  }
+
+  // ---------- 6. 빌링 Raw (NL / ES 각각) ----------
+  async function parseBill(zip, items, base, corp) {
+    const H = ["Billing Doc.", "Posting date", "Product", "01.Sales Qty"];
+    const s = await readSheet(zip, null, { headerRow: 1, headers: H });
+    const ix = hdrIndex(s.hdr); for (const h of H) if (!(h in ix)) throw new Error("빌링 Raw: '" + h + "' 열이 없습니다");
+    const want = new Set(items.filter((i) => i.법인 === corp).map((i) => i.M)); const agg = new Map(); let n = 0, tot = 0, maxD = 0;
+    for (const [r, g] of s.g) {
+      if (r < 2 || g.get(ix["Billing Doc."]) == null) continue;
+      n++; const q = num(g.get(ix["01.Sales Qty"])); tot += q;
+      const d = g.get(ix["Posting date"]); if (typeof d === "number") maxD = Math.max(maxD, d);
+      const m = Math.round(num(g.get(ix["Product"]))); if (!want.has(m) || typeof d !== "number") continue;
+      const k = m + "|" + ymOf(d); agg.set(k, (agg.get(k) || 0) + q);
+    }
+    const rows = [...agg].map(([k, q]) => { const [m, ym] = k.split("|"); return ["실적", corp, +m, "빌링", null, +ym, q, "빌링 " + (corp === "Netherland" ? "NL" : "ES")]; });
+    return { rows, check: { 원본줄: n, 원본수량: tot, 반영수량: rows.reduce((a, x) => a + x[6], 0), 마지막일: maxD } };
+  }
+
+  // ---------- 7. 독일 직수출 (Golf FOB 오더: loading CW · HK M code · QTY) ----------
+  async function parseDe(zip, items, base) {
+    const list = await sheetList(zip); const ss = await shared(zip);
+    const want = new Set(items.filter((i) => i.법인 === "DE 직수출").map((i) => i.M));
+    for (const sh of list.filter((x) => !x.hidden)) {
+      const g = grid(await txt(zip, sh.path), ss, null, 3000);
+      let hr = null, ix = {};
+      for (let r = 1; r <= 15 && !hr; r++) { const row = g.get(r); if (!row) continue; const m = {}; for (const [c, v] of row) { const k = norm(v); if (!(k in m)) m[k] = c; } if (m["loading cw"] && m["hk m code"] && m["qty"]) { hr = r; ix = m; } }
+      if (!hr) continue;
+      const agg = new Map(); let n = 0, nowk = 0;
+      for (const [r, row] of g) {
+        if (r <= hr) continue; const m = Math.round(num(row.get(ix["hk m code"]))); const q = num(row.get(ix["qty"])); if (!m || !q) continue; n++;
+        const all = [...String(row.get(ix["loading cw"]) || "").matchAll(/(?:(\d{4})\s*)?CW\s*(\d{1,2})/gi)]; if (!all.length) { nowk++; continue; }
+        let y = null; for (const a of all) if (a[1]) y = +a[1]; const L = all[all.length - 1]; const yy = L[1] ? +L[1] : y; if (!yy) { nowk++; continue; }
+        const mon = isoMonday(yy, +L[2]); if (mon < base || !want.has(m)) continue;
+        const k = m + "|" + mon; agg.set(k, (agg.get(k) || 0) + q);
+      }
+      const rows = [].concat(...[...agg].map(([k, q]) => { const [m, mon] = k.split("|"); return mrRows("DE 직수출", +m, +mon, q, "독일 FOB"); }));
+      return { rows, check: { 시트: sh.name, 원본줄: n, 주차없음: nowk, MR합: rows.reduce((a, x) => a + x[6], 0) } };
+    }
+    throw new Error("독일 직수출 파일에서 'loading CW · HK M code · QTY' 표를 찾지 못했습니다");
+  }
+
+  // ---------- 8. 멕시코 직수출 (VWM FC: Número parte · HK M-Code · 'W / YYYY' = ETA, 선적 = ETA − 8주) ----------
+  async function parseMx(zip, items, base, leadWeeks) {
+    leadWeeks = leadWeeks || 8;
+    const list = await sheetList(zip); const ss = await shared(zip);
+    const want = new Set(items.filter((i) => i.법인 === "MX 직수출").map((i) => i.M));
+    for (const sh of list.filter((x) => !x.hidden)) {
+      const g = grid(await txt(zip, sh.path), ss, null, 500);
+      let hr = null, mc = null; const wk = [];
+      for (let r = 1; r <= 15 && !hr; r++) { const row = g.get(r); if (!row) continue; let pn = false; for (const [c, v] of row) { if (norm(v) === "numero parte") pn = true; if (norm(v) === "hk m-code") mc = c; } if (pn) { hr = r; for (const [c, v] of row) { const m = /^(\d{1,2})\s*\/\s*(\d{4})$/.exec(String(v).trim()); if (m) wk.push([c, isoMonday(+m[2], +m[1])]); } } }
+      if (!hr || !mc) continue;
+      const agg = new Map(); let n = 0;
+      for (const [r, row] of g) {
+        if (r <= hr) continue; const m = Math.round(num(row.get(mc))); if (!m) continue; n++;
+        if (!want.has(m)) continue;
+        for (const [c, eta] of wk) { const q = num(row.get(c)); if (!q) continue; const mon = eta - 7 * leadWeeks; if (mon < base) continue; const k = m + "|" + mon; agg.set(k, (agg.get(k) || 0) + q); }
+      }
+      const rows = [].concat(...[...agg].map(([k, q]) => { const [m, mon] = k.split("|"); return mrRows("MX 직수출", +m, +mon, q, "멕시코 FC"); }));
+      return { rows, check: { 시트: sh.name, 품목: n, MR합: rows.reduce((a, x) => a + x[6], 0) } };
+    }
+    throw new Error("멕시코 직수출 파일에서 'Número parte · HK M-Code' 표를 찾지 못했습니다");
+  }
+
+  // ---------- MR 스냅샷 (이력용: 기준주 이후 월별 합) ----------
+  function mrSnapshot(dataRows, base) {
+    const agg = new Map();
+    for (const r of dataRows) if (r[0] === "MR" && r[4] >= base) { const k = r[1] + "|" + r[2] + "|" + r[5]; agg.set(k, (agg.get(k) || 0) + r[6]); }
+    return [...agg].map(([k, q]) => { const [c, m, ym] = k.split("|"); return [base, "MR", cwLabel(base), c, +m, +ym, q]; });
+  }
+
+  // ---------- MR 주 단위 스냅샷 (MR 흐름용: 기준주부터 30주) ----------
+  function mrWeekSnapshot(dataRows, base, nWeeks) {
+    nWeeks = nWeeks || 30; const agg = new Map(); const end = base + 7 * nWeeks;
+    for (const r of dataRows) if (r[0] === "MR" && r[4] >= base && r[4] < end) { const k = r[1] + "|" + r[2] + "|" + r[4]; agg.set(k, (agg.get(k) || 0) + r[6]); }
+    return [...agg].map(([k, q]) => { const [c, m, w] = k.split("|"); return [base, "MR주", cwLabel(base), c, +m, +w, Math.round(q * 1000) / 1000]; });
+  }
+
+  // ---------- 제출값 계산 (엑셀 계산 시트와 같은 규칙) ----------
+  // 월별 MR(기준주 이후) → MR 끝난 달은 전달 값 복사
+  function monthlyUsed(dataRows, corp, m, base, nMonths) {
+    const ym0 = ymOf(base); const raw = []; let lastMon = 0;
+    for (const r of dataRows) if (r[0] === "MR" && r[1] === corp && r[2] === m && r[6] > 0) lastMon = Math.max(lastMon, r[4]);
+    for (let k = 0; k < nMonths; k++) { const ym = addMonths(ym0, k); raw.push(dataRows.filter((r) => r[0] === "MR" && r[1] === corp && r[2] === m && r[5] === ym && r[4] >= base).reduce((a, r) => a + r[6], 0)); }
+    const used = []; const copied = [];
+    for (let k = 0; k < nMonths; k++) {
+      const ym = addMonths(ym0, k); const ms = toSerial(new Date(Date.UTC(Math.floor(ym / 100), (ym % 100) - 1, 1)));
+      const cp = k > 0 && raw[k] === 0 && ms > lastMon && used[k - 1] > 0; used.push(cp ? used[k - 1] : raw[k]); copied.push(cp);
+    }
+    return { used, copied };
+  }
+
+  return { toSerial, fromSerial, mondayOf, isoMonday, ymOfWeek, ymOf, cwLabel, addMonths, isoWeek, esc, dec, colL, colNum, num, txt, sheetList, shared, grid, readSheet,
+    parseSellin, parseSap, parseEs, parseEsRaw, parseEsFile, parseTeam, parseFc, parseCn, parseBill, parseDe, parseMx, mrSnapshot, mrWeekSnapshot, monthlyUsed };
+})();
+if (typeof module !== "undefined") module.exports = CORE;
+
+// 마스터 파일 읽기/쓰기 (데이터 · 이력 · 기준일 · 확정 저장)
+const WR = (function () {
+  const C = (typeof CORE !== "undefined") ? CORE : require("./core.js");
+  const { esc, colL, colNum, num } = C;
+
+  async function sheetPath(zip, name) { const l = await C.sheetList(zip); const s = l.find((x) => x.name === name); if (!s) throw new Error("마스터 파일에 '" + name + "' 시트가 없습니다"); return s.path; }
+
+  // 이름 정의(BASE · SUB_CH …) → { sheet, ref, col, row }
+  async function definedRef(zip, name) {
+    const wb = await C.txt(zip, "xl/workbook.xml");
+    const m = new RegExp('<definedName\\b[^>]*\\bname="' + name + '"[^>]*>([^<]+)</definedName>').exec(wb); if (!m) return null;
+    const mm = /^'?(.+?)'?!\$?([A-Z]+)\$?(\d+)$/.exec(C.dec(m[1]).trim()); return mm ? { sheet: mm[1], ref: mm[2] + mm[3], col: colNum(mm[2]), row: +mm[3] } : null;
+  }
+  // 마스터 품목: 머리글 줄('M-Code' 가 있는 줄)을 찾아 이름으로 열을 잡는다 (열이 늘어도 안전)
+  const CORPN = { NL: "Netherland", ES: "Spain" };
+  async function readItems(zip) {
+    const xml = await C.txt(zip, await sheetPath(zip, "마스터")); const ss = await C.shared(zip);
+    const g = C.grid(xml, ss, null, 120);
+    let hr = null; const col = {};
+    for (let r = 1; r <= 20 && !hr; r++) { const row = g.get(r); if (!row) continue; if ([...row.values()].some((v) => String(v).trim() === "M-Code")) { hr = r; for (const [c, v] of row) { const k = String(v).trim(); if (!(k in col)) col[k] = c; } } }
+    if (!hr || !col["M-Code"] || !col["법인"]) throw new Error("마스터 시트에서 머리글('법인 · M-Code')을 찾지 못했습니다");
+    const bref = await definedRef(zip, "BASE"); const brow = bref && g.get(bref.row); const base = brow ? brow.get(bref.col) : null;
+    const items = [];
+    for (let r = hr + 1; r <= hr + 40; r++) {
+      const row = g.get(r); if (!row) continue; const m = Math.round(num(row.get(col["M-Code"]))); if (!m) continue;
+      const a = String(row.get(col["법인"]) || "").trim(); const corp = CORPN[a] || a;
+      items.push({ row: r, 구분: CORPN[a] ? "오더" : "직수출", 법인: corp, M: m, PN: String(row.get(col["VW P/N"]) || ""), MR출처: String(row.get(col["MR 출처"]) || "").trim(), MRplant: String(row.get(col["Ship-to"]) || "").trim() });
+    }
+    return { items, base };
+  }
+
+  // 시트의 기존 행 XML 에서 '보존할 열'(colFrom 이상) 셀만 뽑음
+  function keepCells(xml, colFrom) {
+    const keep = new Map(); const rowRe = /<row\b[^>]*\br="(\d+)"[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g; let rm;
+    while ((rm = rowRe.exec(xml))) {
+      const cells = []; const cRe = /<c r="([A-Z]+)(\d+)"[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g; let cm;
+      while ((cm = cRe.exec(rm[2] || ""))) if (colNum(cm[1]) >= colFrom) cells.push(cm[0]);
+      if (cells.length) keep.set(+rm[1], cells.join(""));
+    }
+    return keep;
+  }
+  function styleRow(xml, r) {
+    const st = {}; const m = new RegExp('<row\\b[^>]*\\br="' + r + '"[^>]*>([\\s\\S]*?)</row>').exec(xml); if (!m) return st;
+    for (const cm of m[1].matchAll(/<c r="([A-Z]+)\d+"([^>]*?)(?:\/>|>)/g)) { const s = (/\ss="(\d+)"/.exec(cm[2]) || [])[1]; if (s) st[colNum(cm[1])] = s; }
+    return st;
+  }
+  const cellXml = (ref, v, s) => {
+    const sa = s ? ' s="' + s + '"' : "";
+    if (v == null || v === "") return "";
+    if (typeof v === "number") return '<c r="' + ref + '"' + sa + "><v>" + (Math.round(v * 1000) / 1000) + "</v></c>";
+    if (typeof v === "boolean") return '<c r="' + ref + '"' + sa + ' t="b"><v>' + (v ? 1 : 0) + "</v></c>";
+    return '<c r="' + ref + '"' + sa + ' t="inlineStr"><is><t xml:space="preserve">' + esc(v) + "</t></is></c>";
+  };
+  // 표 시트 다시 쓰기: 1행 머리글 유지, 2행부터 rows(배열), extraCols: {col: [values from row 2]}, keepFrom 이상 열은 원래 셀 유지
+  async function writeTable(zip, name, rows, nCols, keepFrom, extra) {
+    const p = await sheetPath(zip, name); const xml = await C.txt(zip, p);
+    const st = styleRow(xml, 2); const hdr = /<row\b[^>]*\br="1"[^>]*>[\s\S]*?<\/row>/.exec(xml);
+    const keep = keepCells(xml, keepFrom);
+    const hdrKeep = keep.get(1) || ""; let hdrRow = hdr ? hdr[0] : '<row r="1"></row>';
+    const last = Math.max(rows.length + 1, ...[...keep.keys()], extra ? Math.max(...Object.values(extra).map((a) => a.length + 1)) : 0);
+    let sd = hdrRow;
+    for (let r = 2; r <= last; r++) {
+      let cx = ""; const row = rows[r - 2];
+      if (row) for (let c = 1; c <= nCols; c++) cx += cellXml(colL(c) + r, row[c - 1], st[c]);
+      if (extra) for (const [c, arr] of Object.entries(extra)) { const v = arr[r - 2]; if (v != null) cx += cellXml(colL(+c) + r, v, st[+c] || st[1]); }
+      const k = keep.get(r); if (k) cx += k;
+      if (cx) sd += '<row r="' + r + '">' + sortCells(cx) + "</row>";
+    }
+    let out = xml.replace(/<sheetData>[\s\S]*<\/sheetData>|<sheetData\/>/, "<sheetData>" + sd + "</sheetData>");
+    out = out.replace(/<dimension ref="[^"]*"\/>/, '<dimension ref="A1:' + colL(Math.max(nCols, keepFrom + 3)) + last + '"/>');
+    zip.file(p, out);
+  }
+  function sortCells(cx) {
+    const cells = [...cx.matchAll(/<c r="([A-Z]+)\d+"[\s\S]*?(?:<\/c>|\/>)(?=<c |$)/g)].map((m) => [colNum(m[1]), m[0]]);
+    cells.sort((a, b) => a[0] - b[0]); return cells.map((x) => x[1]).join("");
+  }
+  async function readTable(zip, name, nCols) {
+    const xml = await C.txt(zip, await sheetPath(zip, name)); const ss = await C.shared(zip);
+    const g = C.grid(xml, ss); const rows = [];
+    for (const r of [...g.keys()].sort((a, b) => a - b)) { if (r < 2) continue; const row = g.get(r); if (!row.has(1) && !row.has(2)) continue; const a = []; for (let c = 1; c <= nCols; c++) a.push(row.has(c) ? row.get(c) : null); if (a[0] == null) continue; rows.push(a); }
+    return rows;
+  }
+  async function setCell(zip, sheet, ref, value) {
+    const p = await sheetPath(zip, sheet); let xml = await C.txt(zip, p);
+    const re = new RegExp('<c r="' + ref + '"([^>]*?)(?:/>|>[\\s\\S]*?</c>)'); const m = re.exec(xml); if (!m) throw new Error(sheet + "!" + ref + " 셀이 없습니다");
+    const attrs = m[1].replace(/\s+t="[^"]*"/, "");
+    xml = xml.slice(0, m.index) + '<c r="' + ref + '"' + attrs + "><v>" + value + "</v></c>" + xml.slice(m.index + m[0].length); zip.file(p, xml);
+  }
+  async function finish(zip) {
+    let wb = await C.txt(zip, "xl/workbook.xml");
+    if (!/fullCalcOnLoad="1"/.test(wb)) wb = /<calcPr\b[^>]*\/>/.test(wb) ? wb.replace(/<calcPr\b([^>]*?)\s*\/>/, '<calcPr$1 fullCalcOnLoad="1"/>') : wb.replace("</workbook>", '<calcPr fullCalcOnLoad="1"/></workbook>');
+    zip.file("xl/workbook.xml", wb);
+    if (zip.file("xl/calcChain.xml")) {
+      zip.remove("xl/calcChain.xml");
+      const ct = await C.txt(zip, "[Content_Types].xml"); zip.file("[Content_Types].xml", ct.replace(/<Override[^>]*calcChain[^>]*\/>/, ""));
+      const rels = await C.txt(zip, "xl/_rels/workbook.xml.rels"); zip.file("xl/_rels/workbook.xml.rels", rels.replace(/<Relationship\b[^>]*calcChain[^>]*\/>/, ""));
+    }
+  }
+
+  // ---------- 주간 실행 ----------
+  // parsed: { '출처이름': rows } (올린 것만). 올리지 않은 출처는 기존 데이터 유지 (이력에는 '이월'로 표시).
+  // opts: { team: parseTeam 결과, esPsi: parseEsFile 결과 }
+  async function weeklyUpdate(zip, base, parsed, opts) {
+    opts = opts || {};
+    let hist = await readTable(zip, "이력DB", 7);
+    const prevRevs = [...new Set(hist.filter((h) => h[1] === "MR").map((h) => h[0]))].sort((a, b) => a - b);
+    const lastRev = prevRevs.length ? prevRevs[prevRevs.length - 1] : null;
+    if (lastRev != null && base < lastRev) throw new Error("올린 마스터에 이미 " + C.cwLabel(lastRev) + " MR 회차가 있습니다 (기준 날짜 " + C.cwLabel(base) + "보다 새것) — 날짜나 마스터 파일을 확인해주세요");
+    const old = await readTable(zip, "데이터", 8);
+    const replaced = new Set(Object.keys(parsed));
+    const kept = old.filter((r) => !replaced.has(String(r[7])));
+    const keptSrc = [...new Set(kept.map((r) => String(r[7])))];
+    let rows = kept.concat(...Object.values(parsed));
+    rows.sort((a, b) => (a[0] + a[1]).localeCompare(b[0] + b[1]) || a[2] - b[2] || (a[4] || 0) - (b[4] || 0) || a[5] - b[5]);
+    await writeTable(zip, "데이터", rows, 8, 10);
+    // 이력: 이번 주 MR 1회차 (같은 주 덮어씀) · 안 올린 출처 규격은 '이월' · 최근 8회만
+    const carried = new Set(kept.filter((r) => r[0] === "MR").map((r) => r[1] + "|" + r[2]));
+    const mark = (x) => { if (carried.has(x[3] + "|" + x[4])) x[2] = x[2] + " 이월"; return x; };
+    const snap = C.mrSnapshot(rows, base).map(mark), wsnap = C.mrWeekSnapshot(rows, base, 30).map(mark);
+    hist = hist.filter((h) => !((h[1] === "MR" || h[1] === "MR주") && h[0] === base)).concat(snap, wsnap);
+    const act = rows.filter((r) => r[0] === "실적" && r[3] === "월실적");
+    if (act.length) { const yms = new Set(act.map((r) => r[5])); hist = hist.filter((h) => !(h[1] === "실적" && yms.has(h[5]))).concat(act.map((r) => [base, "실적", String(r[5]), r[1], r[2], r[5], r[6]])); }
+    // 팀 사계/롤링 파일: 판계 · 롤링 판을 통째로 바꿈
+    const T = opts.team;
+    if (T) hist = hist.filter((h) => h[1] !== "판계" && h[1] !== "롤링").concat(T.planRows, T.rollRows);
+    hist.sort((a, b) => a[0] - b[0] || String(a[1]).localeCompare(String(b[1])) || String(a[3]).localeCompare(String(b[3])) || a[4] - b[4] || a[5] - b[5]);
+    const revs = [...new Set(hist.filter((h) => h[1] === "MR").map((h) => h[0]))].sort((a, b) => a - b).slice(-8);
+    hist = hist.filter((h) => (h[1] !== "MR" && h[1] !== "MR주") || revs.includes(h[0]));
+    const rollVers = [...new Set(hist.filter((h) => h[1] === "롤링").map((h) => String(h[2])))].sort().slice(-6);
+    await writeTable(zip, "이력DB", hist, 7, 13, { 11: revs, 12: rollVers });
+    const bref = await definedRef(zip, "BASE"); await setCell(zip, bref ? bref.sheet : "마스터", bref ? bref.ref : "A5", base);
+    const vsum = {}; for (const h of hist) if (h[1] === "롤링") vsum[h[2]] = (vsum[h[2]] || 0) + Math.abs(num(h[6]));
+    const filled = rollVers.filter((v) => vsum[v] > 0);   // 숫자가 채워진 판만 (작성 중인 빈 판 제외)
+    const roll = await rollingMonth(zip, base, filled);
+    if (opts.esPsi) await writeEsPsi(zip, opts.esPsi.psi);
+    await finish(zip);
+    const gaps = lastRev != null ? Math.round((base - lastRev) / 7) : 0;
+    return { roll, dataRows: rows.length, keptSrc, carried: carried.size, snapRows: snap.length, weekRows: wsnap.length, revs: revs.length, gapWeeks: gaps, rollVers };
+  }
+  // 문자열 셀 쓰기 (셀이 있어야 함)
+  async function setText(zip, sheet, ref, text) {
+    const p = await sheetPath(zip, sheet); let xml = await C.txt(zip, p);
+    const re = new RegExp('<c r="' + ref + '"([^>]*?)(?:/>|>[\\s\\S]*?</c>)'); const m = re.exec(xml); if (!m) return false;
+    const attrs = m[1].replace(/\s+t="[^"]*"/, "");
+    xml = xml.slice(0, m.index) + '<c r="' + ref + '"' + attrs + ' t="inlineStr"><is><t>' + esc(text) + "</t></is></c>" + xml.slice(m.index + m[0].length); zip.file(p, xml); return true;
+  }
+  async function cellOf(zip, ref) { const p = await sheetPath(zip, ref.sheet); const g = C.grid(await C.txt(zip, p), await C.shared(zip), null, ref.row); const r = g.get(ref.row); return r ? r.get(ref.col) : null; }
+  // 롤링 시트: 비교 판(ROLL_CMP) 자동 맞춤 · 달이 바뀌면 ⑥ 비우기 (팀 파일에 그 달 판이 들어온 뒤에만)
+  async function rollingMonth(zip, base, rollVers) {
+    const cur = C.ymOf(base); const out = { cleared: false, keptOld: null, cmp: null, auto: null, cmpChanged: false };
+    const auto = rollVers.filter((v) => +v < cur).pop() || null; out.auto = auto;
+    const sref = await definedRef(zip, "ROLL_YM"), cref = await definedRef(zip, "ROLL_CMP"), aref = await definedRef(zip, "ROLL_AUTO");
+    if (!sref) return out;
+    const stamp = Math.round(num(await cellOf(zip, sref)));
+    if (aref && auto) await setText(zip, aref.sheet, aref.ref, auto);
+    if (cref) {
+      const now = String((await cellOf(zip, cref)) || "").trim();
+      if (auto && (stamp !== cur || !rollVers.includes(now))) { await setText(zip, cref.sheet, cref.ref, auto); out.cmpChanged = now !== auto; out.cmp = auto; } else out.cmp = now;
+    }
+    if (stamp && stamp !== cur) {
+      if (rollVers.includes(String(stamp))) { await clearRolling(zip); await setCell(zip, sref.sheet, sref.ref, cur); out.cleared = true; }
+      else out.keptOld = stamp;
+    }
+    return out;
+  }
+  async function clearRolling(zip) {
+    const p = await sheetPath(zip, "롤링"); let xml = await C.txt(zip, p);
+    const g = C.grid(xml, await C.shared(zip), null, 200);
+    for (const [r, row] of g) {
+      const k = row.get(ROLL_KEY); if (!(typeof k === "number" && k > 0)) continue;
+      for (let j = 0; j < 6; j++) { const a = colL(ROLL_F0 + j) + r; xml = xml.replace(new RegExp('<c r="' + a + '"([^>]*?)(?:/>|>[\\s\\S]*?</c>)'), (m0, at) => '<c r="' + a + '"' + at.replace(/\s+t="[^"]*"/, "") + "/>"); }
+    }
+    zip.file(p, xml);
+  }
+  // PSI Raw_ES 표 다시 쓰기 (10행 머리글 아래 · 표 범위 맞춤)
+  async function writeEsPsi(zip, psi) {
+    const p = await sheetPath(zip, "PSI Raw_ES"); const xml = await C.txt(zip, p);
+    const st = styleRow(xml, 11); let sd = "";
+    for (const m of xml.matchAll(/<row\b[^>]*\br="(\d+)"[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g)) if (+m[1] <= 10) sd += m[0];
+    psi.forEach((row, i) => { const r = 11 + i; let cx = ""; row.forEach((v, j) => { cx += cellXml(colL(j + 1) + r, v, st[j + 1]); }); sd += '<row r="' + r + '">' + cx + "</row>"; });
+    const last = 10 + psi.length;
+    let out = xml.replace(/<sheetData>[\s\S]*<\/sheetData>/, "<sheetData>" + sd + "</sheetData>").replace(/<dimension ref="[^"]*"\/>/, '<dimension ref="A1:J' + last + '"/>');
+    zip.file(p, out);
+    for (const f of Object.keys(zip.files).filter((f) => /^xl\/tables\/table\d+\.xml$/.test(f))) {
+      const t = await C.txt(zip, f); if (!/name="쿼리1"|displayName="쿼리1"/.test(t)) continue;
+      zip.file(f, t.replace(/(<table\b[^>]*\sref=")A10:H\d+(")/, "$1A10:H" + last + "$2").replace(/(<autoFilter\b[^>]*\sref=")A10:H\d+(")/, "$1A10:H" + last + "$2"));
+    }
+  }
+
+  // ---------- 확정 저장 (롤링 / 예상실적) ----------
+  // 제출 시트: 품목마다 2줄 (위 = 제출 롤링, 아래 = 조정 입력). 숨김 AD열에 마스터 행 번호(위 +, 아래 −)
+  const ROLL_KEY = 57, ROLL_F0 = 48;
+  const SUB_KEY_COL = 30, SUB_ADJ_FROM = 12, SUB_EXP_ADJ = 9;
+  async function readSubmit(zip) {
+    const p = await sheetPath(zip, "제출"); const xml = await C.txt(zip, p); const ss = await C.shared(zip);
+    const g = C.grid(xml, ss, null, 200); const adj = {}, adjE = {}; const masterRows = [];
+    for (const [r, row] of g) {
+      const k = row.get(SUB_KEY_COL); if (typeof k !== "number" || r < 9) continue;
+      if (k > 0) { masterRows.push(k); adjE[k] = num(row.get(SUB_EXP_ADJ)); } else adj[-k] = [0, 1, 2, 3, 4, 5].map((j) => num(row.get(SUB_ADJ_FROM + j)));
+    }
+    const cref = await definedRef(zip, "SUB_CH"); const crow = cref && g.get(cref.row);
+    const ch = (crow && crow.get(cref.col)) || "1차";
+    return { adj, adjE, 차수: String(ch).trim(), masterRows };
+  }
+  // 롤링 시트: 숨김 BE열(57) = 마스터 행 · AV~BA(48~53) = ⑥ 최종 6개월
+  
+  async function readRolling(zip) {
+    const g = C.grid(await C.txt(zip, await sheetPath(zip, "롤링")), await C.shared(zip), null, 200); const m = {};
+    for (const [r, row] of g) { const k = row.get(ROLL_KEY); if (typeof k === "number" && k > 0 && r > 9) m[k] = [0, 1, 2, 3, 4, 5].map((j) => { const v = row.get(ROLL_F0 + j); return typeof v === "number" ? v : null; }); }
+    return m;
+  }
+  async function saveSubmission(zip, kind, opts) {
+    const { items, base: b0 } = await readItems(zip); const base = C.mondayOf(Math.floor(opts.base || b0));
+    const data = await readTable(zip, "데이터", 8); const sub = await readSubmit(zip);
+    const roll = kind === "롤링" ? await readRolling(zip) : {}; let blanks = 0;
+    const ym0 = C.ymOf(base); const out = [];
+    for (const it of items.filter((i) => (kind === "롤링" ? i.row in roll : sub.masterRows.includes(i.row)))) {
+      const { used } = C.monthlyUsed(data, it.법인, it.M, base, 7);
+      if (kind === "롤링") { const fv = roll[it.row]; for (let j = 1; j <= 6; j++) if (fv[j - 1] != null) out.push([base, "롤링", String(ym0), it.법인, it.M, C.addMonths(ym0, j), Math.round(fv[j - 1])]); else blanks++; }
+      else { const act = data.filter((r) => r[0] === "실적" && r[3] === "빌링" && r[1] === it.법인 && r[2] === it.M && r[5] === ym0).reduce((a, r) => a + r[6], 0); out.push([base, "예상실적", opts.차수 || sub.차수, it.법인, it.M, ym0, Math.round(act + used[0] + (sub.adjE[it.row] || 0))]); }
+    }
+    let hist = await readTable(zip, "이력DB", 7);
+    const name = out.length ? out[0][2] : ""; const yms = new Set(out.map((r) => r[5]));
+    const who = new Set(out.map((r) => r[3] + "|" + r[4]));   // 이번에 저장한 규격만 덮어씀
+    const same = (h) => h[1] === kind && String(h[2]) === name && yms.has(h[5]) && who.has(h[3] + "|" + h[4]);
+    const existed = hist.filter(same).length;
+    hist = hist.filter((h) => !same(h)).concat(out);
+    hist.sort((a, b) => a[0] - b[0] || String(a[1]).localeCompare(String(b[1])) || String(a[3]).localeCompare(String(b[3])) || a[4] - b[4] || a[5] - b[5]);
+    const revs = [...new Set(hist.filter((h) => h[1] === "MR").map((h) => h[0]))].sort((a, b) => a - b);
+    await writeTable(zip, "이력DB", hist, 7, 13, { 11: revs });
+    await finish(zip);
+    return { kind, name: kind === "롤링" ? String(ym0) : name, rows: out.length, total: out.reduce((a, r) => a + r[6], 0), replaced: existed, blanks };
+  }
+  async function savedList(zip) {
+    const hist = await readTable(zip, "이력DB", 7); const s = new Map();
+    for (const h of hist) if (h[1] === "롤링" || h[1] === "예상실적") { const k = h[1] === "롤링" ? (+h[2] % 100) + "월 롤링" : (h[5] % 100) + "월 예상실적 " + h[2]; s.set(k, (s.get(k) || 0) + 1); }
+    const revs = [...new Set(hist.filter((h) => h[1] === "MR").map((h) => h[0]))].sort((a, b) => a - b);
+    return { saved: [...s.keys()], revs };
+  }
+
+  // 큰 시트도 앞부분만 읽음
+  function head(zip, p, n) {
+    const f = zip.file(p); if (!f) return Promise.resolve(null);
+    return new Promise((res, rej) => {
+      const parts = []; let len = 0, done = false; const h = f.internalStream("uint8array");
+      const end = () => { if (done) return; done = true; try { h.pause(); } catch (e) {} const u = new Uint8Array(len); let o = 0; for (const p of parts) { u.set(p, o); o += p.length; } res(new TextDecoder().decode(u)); };
+      h.on("data", (d) => { if (done) return; parts.push(d); len += d.length; if (len >= n) end(); }).on("error", rej).on("end", end).resume();
+    });
+  }
+  // ---------- 파일 종류 자동 인식 ----------
+  async function detect(zip) {
+    const sh = await C.sheetList(zip); const names = sh.map((s) => s.name);
+    if (names.includes("마스터") && (names.includes("이력DB") || names.includes("이력"))) return "마스터";
+    if (names.includes("Stock Status_Europe")) return "주간재고";
+    if (names.some((n) => /STOCK SIMULATION/i.test(n))) return "스페인 PSI";
+    if (names.some((n) => /golf loading orders/i.test(n))) return "독일 FOB";
+    if (names.includes("RAW") && names.includes("PV")) return "팀 롤링";
+    const ss = await C.shared(zip); let t = "";
+    for (const s of sh.slice(0, 3)) { const x = await head(zip, s.path, 400000); if (!x) continue; const g = C.grid(x.slice(0, 400000), ss, null, 30); for (const [, row] of g) t += "|" + [...row.values()].join("|"); }
+    if (/Número parte|Numero parte/i.test(t)) return "멕시코 FC";
+    if (/onhandAtpQty|HRCY-LV/.test(t)) return "Sell-In PSI";
+    if (/Ship-to party/.test(t) && /ETA Date/.test(t)) return "중국산 오더";
+    if (/Billing Doc\./.test(t)) { const nl = (t.match(/\|NL1\|/g) || []).length, es = (t.match(/\|ES1\|/g) || []).length; return nl >= es ? "빌링 NL" : "빌링 ES"; }
+    if (/\|M-code\|/i.test(t) && /\|Plant\|/.test(t)) return "역외산 PSI";
+    if (/\|20\d\d \d{1,2}\|/.test(t)) return "윈터 FC";
+    return null;
+  }
+  const PARSE = {
+    "Sell-In PSI": (z, it, b) => C.parseSellin(z, it, b), "역외산 PSI": (z, it, b) => C.parseSap(z, it, b), "스페인 PSI": (z, it, b, f) => C.parseEsFile(z, it, b, f),
+    "윈터 FC": (z, it, b) => C.parseFc(z, it, b), "중국산 오더": (z, it, b) => C.parseCn(z, it, b), "빌링 NL": (z, it, b) => C.parseBill(z, it, b, "Netherland"),
+    "빌링 ES": (z, it, b) => C.parseBill(z, it, b, "Spain"), "독일 FOB": (z, it, b) => C.parseDe(z, it, b), "멕시코 FC": (z, it, b) => C.parseMx(z, it, b, 7), "팀 롤링": (z, it, b) => C.parseTeam(z, it, b, "홍현제"),
+  };
+  return { readItems, definedRef, weeklyUpdate, saveSubmission, savedList, readTable, detect, PARSE };
+})();
+if (typeof module !== "undefined") module.exports = WR;
+
 </script>
 <script>
 (function () {
   "use strict";
-
-  function jsZipWrapper(zip) {
-    return {
-      async readText(path) {
-        const f = zip.file(path);
-        if (!f) return null;
-        return await f.async("string");
-      },
-      async writeText(path, text) {
-        zip.file(path, text);
-      },
-      async removeFile(path) {
-        zip.remove(path);
-      },
-    };
-  }
-
-  async function loadZip(file) {
-    const buf = await file.arrayBuffer();
-    return await JSZip.loadAsync(buf);
-  }
-
   const el = (id) => document.getElementById(id);
-  const fMaster = el("f-master"),
-    fNl = el("f-nl"),
-    fEs = el("f-es"),
-    fStock = el("f-stock"),
-    fPic = el("f-pic"),
-    fCwDate = el("f-cwdate"),
-    fFhDate = el("f-fhdate"),
-    fSellin = el("f-sellin"),
-    fPsiSap = el("f-psisap"),
-    fFh = el("f-fh"),
-    fDe = el("f-de"),
-    fMx = el("f-mx");
-  const runBtn = el("run-btn"),
-    statusLine = el("status-line"),
-    errBox = el("err-box"),
-    resultBox = el("result-box"),
-    resultBody = el("result-body"),
-    dlMaster = el("dl-master"),
-    dlStock = el("dl-stock");
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const fmt = (n) => (typeof n === "number" ? Math.round(n).toLocaleString("ko-KR") : n);
+  const zipLike = (zip) => ({ readText: async (p) => { const f = zip.file(p); return f ? f.async("string") : null; }, writeText: async (p, t) => { zip.file(p, t); }, removeFile: async (p) => { zip.remove(p); } });
 
-  function wireFilename(input, labelId) {
-    input.addEventListener("change", () => {
-      el(labelId).textContent = input.files[0] ? input.files[0].name : "";
+  // ---- 업로드 칸 (카테고리) ----
+  const CATS = [
+    ["기준", [["마스터", "지난주 마스터"]]],
+    ["수요 · MR", [["역외산 PSI", "네덜란드 PSI"], ["스페인 PSI", "스페인 PSI"], ["윈터 FC", "Forecast Hankook"], ["독일 FOB", "독일 직수출"], ["멕시코 FC", "멕시코 직수출"]]],
+    ["재고 · 실적", [["주간재고", "주간재고"], ["Sell-In PSI", "Sellin"], ["빌링 NL", "빌링 네덜란드"], ["빌링 ES", "빌링 스페인"], ["중국산 오더", "중국산 오더 현황"]]],
+    ["계획 · 롤링", [["팀 롤링", "팀 사계/롤링"]]],
+  ];
+  const LABEL = {}; CATS.forEach(([, l]) => l.forEach(([k, n]) => (LABEL[k] = n)));
+  const files = {}, notes = {}; let target = null;
+  function render() {
+    el("slots").innerHTML = CATS.map(([cat, list]) => {
+      const n = list.filter(([k]) => files[k]).length;
+      return '<div class="cat"><span>' + cat + "</span><span>" + n + "/" + list.length + "</span></div>" + list.map(([k, name]) => {
+        const f = files[k], nt = notes[k];
+        const cls = nt && nt.lv === "bad" ? "bad" : nt && nt.lv === "warn" ? "warn" : f ? "on" : "";
+        const right = f ? esc(f.name) : k === "마스터" ? "필수" : "없음 · 지난 값 이월";
+        return '<div class="row" data-k="' + esc(k) + '" title="' + esc((nt && nt.tip) || "눌러서 파일 고르기") + '"><span class="dot ' + cls + '"></span><div class="nm">' + esc(name) +
+          (nt && nt.t ? '<div class="note ' + (nt.lv || "") + '">' + esc(nt.t) + "</div>" : "") + '</div><div class="fn">' + right + "</div></div>";
+      }).join("");
+    }).join("");
+    document.querySelectorAll(".row").forEach((r) => {
+      r.onclick = () => { target = r.dataset.k; el("pick").click(); };
+      r.ondragover = (e) => { e.preventDefault(); e.stopPropagation(); r.classList.add("over"); };
+      r.ondragleave = () => r.classList.remove("over");
+      r.ondrop = (e) => { e.preventDefault(); e.stopPropagation(); r.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) { files[r.dataset.k] = f; delete notes[r.dataset.k]; render(); } };
     });
   }
-  wireFilename(fMaster, "fn-master");
-  wireFilename(fNl, "fn-nl");
-  wireFilename(fEs, "fn-es");
-  wireFilename(fStock, "fn-stock");
-  wireFilename(fSellin, "fn-sellin");
-  wireFilename(fPsiSap, "fn-psisap");
-  wireFilename(fFh, "fn-fh");
-  wireFilename(fDe, "fn-de");
-  wireFilename(fMx, "fn-mx");
-
-  // Drag-and-drop: the WHOLE ".upload-row.dropzone" card is the drop target.
-  function wireDropZone(input) {
-    const row = input.closest(".upload-row");
-    if (!row) return;
-    let dragDepth = 0;
-    row.addEventListener("dragenter", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      dragDepth++;
-      row.classList.add("drag-over");
-    });
-    row.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
-    });
-    row.addEventListener("dragleave", (e) => {
-      e.stopPropagation();
-      dragDepth = Math.max(0, dragDepth - 1);
-      if (dragDepth === 0) row.classList.remove("drag-over");
-    });
-    row.addEventListener("drop", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      dragDepth = 0;
-      row.classList.remove("drag-over");
-      const files = e.dataTransfer && e.dataTransfer.files;
-      if (!files || !files.length) return;
-      input.files = files;
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+  async function classify(file) {
+    let zip; try { zip = await JSZip.loadAsync(await file.arrayBuffer()); } catch (e) { return { reason: "엑셀 파일이 아니거나 열 수 없음" }; }
+    const names = (await CORE.sheetList(zip)).map((s) => s.name);
+    if (names.includes("오더_선적")) return { reason: "예전 양식 마스터예요 · 새 마스터를 올려주세요" };
+    try { const k = await WR.detect(zip); return k ? { slot: k } : { reason: "파일 종류를 알아보지 못함" }; } catch (e) { return { reason: e.message }; }
   }
-  [fMaster, fNl, fEs, fStock, fSellin, fPsiSap, fFh, fDe, fMx].forEach(wireDropZone);
-
-  // ---- Auto-detect drop zone ----
-  const autoOverlay = el("autodetect-overlay");
-  const autoResultBox = el("autodetect-result");
-
-  function setAssignedFile(input, labelId, file) {
-    const dt = new DataTransfer();
-    dt.items.add(file);
-    input.files = dt.files;
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-    const row = input.closest(".upload-row");
-    if (row) {
-      row.classList.add("auto-assigned");
-      setTimeout(() => row.classList.remove("auto-assigned"), 1600);
+  async function addFiles(list) {
+    const miss = [];
+    for (const f of list) {
+      if (target) { files[target] = f; delete notes[target]; target = null; continue; }
+      setStatus(f.name + " 확인 중..."); const r = await classify(f);
+      if (r.slot && LABEL[r.slot]) { files[r.slot] = f; delete notes[r.slot]; } else miss.push(f.name + " — " + (r.reason || "알 수 없음"));
     }
+    setStatus(miss.length ? "못 알아본 파일: " + miss.join(" · ") : ""); render();
   }
+  el("pick").onchange = (e) => { addFiles([...e.target.files]); e.target.value = ""; };
+  el("drop").onclick = () => { target = null; el("pick").click(); };
+  window.addEventListener("dragover", (e) => { e.preventDefault(); el("drop").classList.add("over"); });
+  window.addEventListener("dragleave", (e) => { if (!e.relatedTarget) el("drop").classList.remove("over"); });
+  window.addEventListener("drop", (e) => { e.preventDefault(); el("drop").classList.remove("over"); target = null; const l = [...((e.dataTransfer && e.dataTransfer.files) || [])]; if (l.length) addFiles(l); });
+  render();
 
-  const SLOT_INFO = {
-    master: { input: fMaster, labelId: "fn-master", label: "마스터 파일" },
-    stock: { input: fStock, labelId: "fn-stock", label: "주간재고(Stock Status) 파일" },
-    sellin: { input: fSellin, labelId: "fn-sellin", label: "Sellin 원본 파일" },
-    psisap: { input: fPsiSap, labelId: "fn-psisap", label: "PSI SAP RAW" },
-    fh: { input: fFh, labelId: "fn-fh", label: "Forecast Hankook" },
-    nl: { input: fNl, labelId: "fn-nl", label: "네덜란드 빌링 Raw" },
-    es: { input: fEs, labelId: "fn-es", label: "스페인 빌링 Raw" },
-    de: { input: fDe, labelId: "fn-de", label: "직수출 MR · 독일" },
-    mx: { input: fMx, labelId: "fn-mx", label: "직수출 MR · 멕시코" },
-  };
+  // ---- 날짜 ----
+  const fDate = el("f-date");
+  const parseLocal = (v) => { if (!v) return null; const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); };
+  const baseOf = (d) => CORE.mondayOf(CORE.toSerial(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))));
+  const showCw = () => { const d = parseLocal(fDate.value); el("cw").textContent = d ? "CW" + CORE.isoWeek(baseOf(d)).w : "CW--"; };
+  { const n = new Date(); fDate.value = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); }
+  fDate.addEventListener("change", showCw); showCw();
+  const setStatus = (m) => { el("status").textContent = m || ""; };
+  const stop = (m) => { el("stop").textContent = m; el("stop").style.display = "block"; };
 
-  async function readSheetHeaderRow(z, wbXml, relsXml, sheetName, rowNum, maxCol) {
-    const path = WU.resolveSheetPath(wbXml, relsXml, sheetName);
-    const xml = await z.readText(path);
-    if (xml == null) return null;
-    const ssPath = WU.resolveSharedStringsPath(relsXml);
-    const ssXml = ssPath ? await z.readText(ssPath) : null;
-    const shared = WU.parseSharedStrings(ssXml || "");
-    const out = {};
-    for (let c = 1; c <= maxCol; c++) {
-      const colL = CU.colLetter(c);
-      const cell = XP.readCell(xml, colL + rowNum, shared);
-      if (cell.kind === "string" || cell.kind === "number") out[colL] = cell.value;
+  // ---- 주간재고: 새 마스터 데이터로 채움 ----
+  // NL·ES 줄 = 마스터 데이터의 MR(주별)·재고. 직수출(JP·HQ) 줄 = 마스터 데이터의 독일 FOB / 멕시코 FC MR.
+  // 직수출은 이번 주에 원본을 안 올려도 지난 데이터로 채우고, 못 채운 줄은 사유를 모두 보여준다.
+  const CORP = { NL: "Netherland", ES: "Spain" };
+  const sideOf = (h) => { const t = String(h || "").toLowerCase(); if (/\bmx\b|mex|vwm|puebla/.test(t)) return "MX 직수출"; if (/\beu\b|wolfsburg|\bag\b|\bde\b|germany/.test(t)) return "DE 직수출"; return null; };
+  async function fillStock(stockZip, dataRows, pic, items) {
+    const z = zipLike(stockZip);
+    const { path, xml: xml0 } = await PL.resolveSheetXml(z, "Stock Status_Europe");
+    const sh = await PL.resolveSharedStrings(z); const g = PL.parseGrid(xml0, sh);
+    const cell = (r, c) => (g.get(r) && g.get(r).get(c)) || null;
+    const str = (r, c) => { const x = cell(r, c); return x ? (x.kind === "string" ? String(x.value) : x.kind === "number" ? String(x.value) : null) : null; };
+    const numc = (r, c) => { const x = cell(r, c); return x && x.kind === "number" ? x.value : x && x.kind === "string" && x.value.trim() !== "" && isFinite(+x.value) ? +x.value : null; };
+    const aq = cell(5, 43); if (!aq || String(aq.value).trim().toLowerCase() !== "total") throw new Error("주간재고 파일 구조 확인 실패: AQ5 가 'Total' 이 아닙니다.");
+    const weekCols = []; for (let c = 25; c <= 42; c++) weekCols.push(c);
+    const weekMon = {}; for (const c of weekCols) { const v = numc(5, c); weekMon[c] = v == null ? null : CORE.mondayOf(Math.floor(v)); }
+    const cols = PL.resolveStockStatusCols(g, numc(5, 25));
+    const mr = new Map(), stk = new Map();
+    for (const r of dataRows) {
+      if (r[0] === "MR") { const k = r[1] + "|" + r[2] + "|" + r[4]; mr.set(k, (mr.get(k) || 0) + r[6]); }
+      else if (r[0] === "재고") { const k = r[1] + "|" + r[2] + "|" + r[3]; stk.set(k, (stk.get(k) || 0) + r[6]); }
     }
-    return { xml, shared, cells: out };
-  }
-
-  // Majority-vote a billing raw file's country from its "Local Product Line"
-  // column (country-prefixed, e.g. "NL1", "ES4"). Returns null when the vote
-  // isn't lopsided -- misrouting NL vs ES would silently mix entities.
-  async function guessBillingCountry(z, wbXml, relsXml, sheetName) {
-    const header = await readSheetHeaderRow(z, wbXml, relsXml, sheetName, 1, 40);
-    if (!header) return null;
-    let lplCol = null;
-    for (const [col, val] of Object.entries(header.cells)) {
-      if (val === "Local Product Line") {
-        lplCol = col;
-        break;
+    const has = new Set(dataRows.filter((r) => r[0] === "MR" || r[0] === "재고").map((r) => r[1] + "|" + r[2]));
+    const hasMr = new Set(dataRows.filter((r) => r[0] === "MR").map((r) => r[1] + "|" + r[2]));
+    const known = new Set(items.map((i) => i.법인 + "|" + i.M));
+    const weekEdits = (key, r) => weekCols.filter((c) => weekMon[c] != null).map((c) => ({ ref: L(c) + r, kind: "number", value: Math.round((mr.get(key + "|" + weekMon[c]) || 0) * 1000) / 1000 }));
+    const apply = (xml, r, ed) => { try { return XP.applyRowEdits(xml, r, ed); } catch (e) { for (const x of ed) { try { xml = XP.applyRowEdits(xml, r, [x]); } catch (e2) {} } return xml; } };
+    let xml = xml0, filled = 0; const missing = [], manual = [], direct = { de: 0, mx: 0, rows: [], skipped: [] };
+    const L = (c) => CU.colLetter(c); const maxRow = Math.max(...g.keys());
+    for (let r = 6; r <= maxRow; r++) {
+      if (str(r, 17) !== pic) continue;
+      const m = numc(r, 11), u = (str(r, 21) || "").trim(); if (m == null || !u) continue;
+      const M = Math.round(m);
+      if (u === "JP" || u === "HQ") {
+        const h = str(r, 8) || "", side = sideOf(h);
+        if (!side) { direct.skipped.push(r + "행 " + u + " " + M + " — H열 '" + h + "' 로 독일/멕시코를 구분할 수 없어 그대로 둠"); continue; }
+        const key = side + "|" + M;
+        if (!known.has(key)) { direct.skipped.push(r + "행 " + M + " (" + h + ") — 마스터에 " + side + " 품목이 아니라 그대로 둠"); continue; }
+        if (!hasMr.has(key)) { direct.skipped.push(r + "행 " + M + " (" + h + ") — 마스터 데이터에 " + (side === "DE 직수출" ? "독일 FOB" : "멕시코 FC") + " MR이 없음 (원본을 한 번 올려주세요)"); continue; }
+        const ed = weekEdits(key, r); xml = apply(xml, r, ed);
+        direct[side === "DE 직수출" ? "de" : "mx"]++; direct.rows.push({ r, side, M, h, sum: ed.reduce((a, x) => a + x.value, 0) });
+        continue;
       }
+      const corp = CORP[u]; if (!corp) { manual.push(r); continue; }
+      const key = corp + "|" + M;
+      if (!has.has(key)) { missing.push(r + "행 " + u + " " + M); continue; }
+      const ed = weekEdits(key, r);
+      const s = (k) => stk.get(key + "|" + k) || 0;
+      ed.push({ ref: L(cols.inWH) + r, kind: "number", value: s("ATP") }, { ref: L(cols.atDock) + r, kind: "number", value: s("DOCK") }, { ref: L(cols.onWater) + r, kind: "number", value: s("WATER") }, { ref: L(cols.epc) + r, kind: "number", value: s("CY") + s("FACTORY") });
+      if (stk.has(key + "|W0")) ed.push({ ref: L(cols.w0) + r, kind: "number", value: s("W0") });
+      if (stk.has(key + "|W1")) ed.push({ ref: L(cols.w1) + r, kind: "number", value: s("W1") });
+      xml = apply(xml, r, ed); filled++;
     }
-    if (!lplCol) return null;
-    const rowNums = [...header.xml.matchAll(/<row r="(\d+)"/g)].map((m) => parseInt(m[1], 10));
-    const lastRow = rowNums.length ? Math.max(...rowNums) : 1;
-    const sampleEnd = Math.min(lastRow, 200);
-    const counts = {};
-    let total = 0;
-    for (let r = 2; r <= sampleEnd; r++) {
-      const cell = XP.readCell(header.xml, lplCol + r, header.shared);
-      if (cell.kind !== "string" || !cell.value) continue;
-      const prefix = cell.value.slice(0, 2).toUpperCase();
-      counts[prefix] = (counts[prefix] || 0) + 1;
-      total++;
-    }
-    if (!total) return null;
-    const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    const [topPrefix, topCount] = entries[0];
-    if (topCount / total < 0.9) return null;
-    if (topPrefix === "NL") return "nl";
-    if (topPrefix === "ES") return "es";
-    return null;
+    await z.writeText(path, xml);
+    await PL.removeCalcChain(z); await PL.forceFullCalcOnLoad(z);
+    return { filled, missing, manual, direct };
   }
 
-  async function classifyFile(file) {
-    let zip;
+  // ---- 실행 ----
+  let live = null, liveStock = null, liveBase = null, masterName = "", stockName = "";
+  const MR_SRC = ["역외산 PSI", "스페인 PSI", "윈터 FC", "독일 FOB", "멕시코 FC", "Sell-In PSI", "빌링 NL", "빌링 ES", "중국산 오더"];
+  el("run").addEventListener("click", async () => {
+    el("stop").style.display = "none"; el("res").style.display = "none"; live = liveStock = null;
+    for (const k of Object.keys(notes)) delete notes[k];
+    if (!files["마스터"]) { notes["마스터"] = { lv: "bad", t: "지난주 마스터를 먼저 올려주세요" }; render(); return; }
+    const d = parseLocal(fDate.value); if (!d) return stop("기준 날짜를 골라주세요.");
+    const base = baseOf(d), wk = CORE.isoWeek(base).w;
+    el("run").disabled = true;
     try {
-      zip = await loadZip(file);
+      setStatus("마스터 여는 중...");
+      const mz = await JSZip.loadAsync(await files["마스터"].arrayBuffer());
+      const names = (await CORE.sheetList(mz)).map((s) => s.name);
+      if (!names.includes("데이터") || !names.includes("이력DB")) throw new Error(names.includes("오더_선적") ? "예전 양식 마스터예요. 새 마스터를 올려주세요." : "마스터에 '데이터' · '이력DB' 시트가 없어요.");
+      const { items } = await WR.readItems(mz);
+      const parsed = {}, opts = {};
+      for (const k of MR_SRC.concat(["팀 롤링"])) {
+        const f = files[k]; if (!f) continue;
+        setStatus(LABEL[k] + " 읽는 중..."); await new Promise((r) => setTimeout(r, 0));
+        try {
+          const z = await JSZip.loadAsync(await f.arrayBuffer()); const r = await WR.PARSE[k](z, items, base, f.name);
+          const c = r.check || {}; const tip = Object.entries(c).map(([a, b]) => a + " " + fmt(b)).join(" · ");
+          if (k === "팀 롤링") {
+            opts.team = r; const curN = r.rollRows.filter((x) => +x[2] === r.cur).reduce((a, x) => a + Math.abs(x[6]), 0);
+            notes[k] = { t: "판계 " + c.판계.split("·").pop() + " · 롤링 " + r.rollVers.length + "판" + (r.hasCur ? (curN ? " · " + r.cur + "판 있음" : " · " + r.cur + "판 작성 중") : ""), tip };
+            if (c.마스터에없는규격 !== "-") notes[k].tip += " · 마스터에 없는 규격(건너뜀): " + c.마스터에없는규격;
+          } else {
+            parsed[k] = r.rows; notes[k] = { tip: tip + " · " + fmt(r.rows.length) + "줄" };
+            if (k === "스페인 PSI") { opts.esPsi = r; notes[k].t = c.판 + "판" + (r.조회일 < base ? " · 이번 주(CW" + wk + ")보다 이전 파일" : ""); if (r.조회일 < base) notes[k].lv = "warn"; if (r.missing.length) { notes[k].lv = "warn"; notes[k].t += " · 없는 품목 " + r.missing.join(", "); } }
+            if (c.마스터에없는품번 && c.마스터에없는품번 !== "-") notes[k].tip += " · 마스터에 없는 품번(건너뜀): " + c.마스터에없는품번;
+            if (!r.rows.length) { notes[k].lv = "warn"; notes[k].t = "반영된 줄이 0이에요 · 파일 기간과 품목을 확인해주세요"; }
+          }
+        } catch (e) { notes[k] = { lv: "bad", t: e.message + " · 지난 값을 그대로 썼어요" }; }
+      }
+      setStatus("마스터에 쓰는 중...");
+      const out = await WR.weeklyUpdate(mz, base, parsed, opts);
+      if (out.gapWeeks > 1) notes["마스터"] = { lv: "warn", t: "직전 MR 회차와 " + out.gapWeeks + "주 간격이에요 · 사이 주는 비어 있어요" };
+      if (out.roll.keptOld) notes["팀 롤링"] = Object.assign(notes["팀 롤링"] || {}, { lv: "warn", t: "롤링 ⑥은 " + out.roll.keptOld + "에 쓴 값이라 그대로 뒀어요 · 팀 파일에 그 판이 들어오면 비워요" });
+      if (out.roll.cleared) notes["팀 롤링"] = Object.assign(notes["팀 롤링"] || {}, { t: ((notes["팀 롤링"] || {}).t || "") + " · 새 달이라 롤링 ⑥을 비웠어요" });
+      if (files["주간재고"]) {
+        setStatus("주간재고 채우는 중...");
+        try {
+          const sz = await JSZip.loadAsync(await files["주간재고"].arrayBuffer()); const data = await WR.readTable(mz, "데이터", 8);
+          const st = await fillStock(sz, data, "홍현제", items); liveStock = sz; stockName = nameCw(files["주간재고"].name, wk, "_자동채움");
+          const sk = st.missing.concat(st.direct.skipped);
+          notes["주간재고"] = { t: fmt(st.filled) + "행 · 직수출 독일 " + st.direct.de + " · 멕시코 " + st.direct.mx + "행 채움" + (sk.length ? " · 마스터에 없는 규격 " + sk.length + "줄 건너뜀" : ""), lv: "", tip: sk.join(" / ") || "모두 채움" };
+        } catch (e) { notes["주간재고"] = { lv: "bad", t: e.message }; }
+      }
+      live = mz; liveBase = base; masterName = nameCw(files["마스터"].name, wk, "");
+      await metrics(out, base); render();
+      el("dl-stock").disabled = !liveStock; el("res").style.display = "block"; setStatus("");
     } catch (e) {
-      return { slot: null, reason: "엑셀(.xlsx) 파일이 아니거나 열 수 없음" };
-    }
-    const z = jsZipWrapper(zip);
-    const wbXml = await z.readText("xl/workbook.xml");
-    const relsXml = await z.readText("xl/_rels/workbook.xml.rels");
-    if (!wbXml || !relsXml) return { slot: null, reason: "xlsx 내부 구조를 알아볼 수 없음" };
-
-    const sheetNames = (wbXml.match(/<sheet\b[^>]*\/?>/g) || []).map((tag) => WU.getAttr(tag, "name")).filter(Boolean);
-    const has = (name) => sheetNames.includes(name);
-
-    if (has("오더_선적")) return { slot: "master" };
-    if (has("Stock Status_Europe")) return { slot: "stock" };
-
-    if (has("Sheet0")) {
-      const h = await readSheetHeaderRow(z, wbXml, relsXml, "Sheet0", 1, 12);
-      const texts = h ? Object.values(h.cells).map(String) : [];
-      if (texts.includes("Channel") && texts.includes("HRCY-LV")) return { slot: "sellin" };
-    }
-
-    if (has("Sheet1")) {
-      const h = await readSheetHeaderRow(z, wbXml, relsXml, "Sheet1", 1, 40);
-      const texts = h ? Object.values(h.cells).map(String) : [];
-      const isBilling = texts.includes("Billing Doc.") && texts.includes("Period/Year");
-      const isPsi = texts.includes("Company Code") && texts.includes("M-code");
-      if (isBilling) {
-        const country = await guessBillingCountry(z, wbXml, relsXml, "Sheet1");
-        if (country) return { slot: country };
-        return { slot: null, reason: "빌링Raw 파일로 보이지만 네덜란드/스페인 중 어느 쪽인지 확실치 않음 -- 직접 해당 칸에 올려주세요" };
-      }
-      if (isPsi) return { slot: "psisap" };
-    }
-
-    // 직수출 MR: 시트 이름이 아니라 헤더 내용으로 알아본다
-    try { if (await PL.findDeTable(z)) return { slot: "de" }; } catch (e) { return { slot: null, reason: e.message }; }
-    try { if (await PL.findMxTable(z)) return { slot: "mx" }; } catch (e) { return { slot: null, reason: e.message }; }
-
-    // Forecast Hankook: fingerprint is a week-label ("YYYY WW") header.
-    if (sheetNames.length) {
-      const h = await readSheetHeaderRow(z, wbXml, relsXml, sheetNames[0], 1, 12);
-      const texts = h ? Object.values(h.cells).map(String) : [];
-      const weekLabelRe = /^\d{4}\s+\d{1,2}$/;
-      if (texts.filter((t) => weekLabelRe.test(t)).length >= 2) return { slot: "fh" };
-    }
-
-    return { slot: null, reason: "파일 종류를 알아보지 못함" };
-  }
-
-  function renderAutoDetectSummary(items) {
-    if (!autoResultBox) return;
-    const lines = items.map((it) => {
-      if (it.slot) {
-        return '<div class="item"><b>' + it.file.name + "</b> → " + SLOT_INFO[it.slot].label + " 칸에 자동 배정됨</div>";
-      }
-      return '<div class="item warn"><b>' + it.file.name + "</b> → 인식 실패 (" + (it.reason || "알 수 없음") + ")</div>";
-    });
-    autoResultBox.innerHTML = lines.join("");
-    autoResultBox.classList.add("show");
-  }
-
-  if (autoOverlay) {
-    let winDragDepth = 0;
-    window.addEventListener("dragenter", (e) => {
-      if (!e.dataTransfer || !e.dataTransfer.types || e.dataTransfer.types.indexOf("Files") === -1) return;
-      e.preventDefault();
-      winDragDepth++;
-      autoOverlay.classList.add("show");
-    });
-    window.addEventListener("dragover", (e) => {
-      if (!e.dataTransfer || !e.dataTransfer.types || e.dataTransfer.types.indexOf("Files") === -1) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "copy";
-    });
-    window.addEventListener("dragleave", () => {
-      winDragDepth = Math.max(0, winDragDepth - 1);
-      if (winDragDepth === 0) autoOverlay.classList.remove("show");
-    });
-    window.addEventListener("drop", async (e) => {
-      e.preventDefault();
-      winDragDepth = 0;
-      autoOverlay.classList.remove("show");
-      const files = e.dataTransfer && e.dataTransfer.files;
-      if (!files || !files.length) return;
-      const items = [];
-      for (const file of Array.from(files)) {
-        const result = await classifyFile(file);
-        items.push({ file, slot: result.slot, reason: result.reason });
-      }
-      const used = new Set();
-      for (const it of items) {
-        if (!it.slot) continue;
-        if (used.has(it.slot)) {
-          it.slot = null;
-          it.reason = "같은 종류의 파일이 이미 배정됨 -- 직접 올려주세요";
-          continue;
-        }
-        used.add(it.slot);
-        setAssignedFile(SLOT_INFO[it.slot].input, SLOT_INFO[it.slot].labelId, it.file);
-      }
-      renderAutoDetectSummary(items);
-    });
-  }
-
-  // 기준 날짜: 오늘이 기본값. 고르면 CW 를 바로 보여준다.
-  const WD = ["일", "월", "화", "수", "목", "금", "토"];
-  const cwBig = el("cw-big"), cwSub = el("cw-sub"), dateWarn = el("date-warn");
-  function updateCwDisplay() {
-    const d = parseLocalDate(fCwDate.value);
-    if (!d) { cwBig.textContent = "CW--"; dateWarn.textContent = ""; return; }
-    const wk = PL.isoWeekInfo(d).week;
-    const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
-    cwBig.textContent = "CW" + wk + " (" + (d.getMonth() + 1) + "/" + d.getDate() + " " + WD[d.getDay()] + ")";
-    cwSub.textContent = "이번 주 월요일 " + (mon.getMonth() + 1) + "/" + mon.getDate() + " 기준으로 SAP·스냅샷·빌링에 적용됩니다";
-    const gap = Math.round(Math.abs(Date.now() - d.getTime()) / 86400000);
-    dateWarn.textContent = gap > 14 ? "⚠ 오늘과 " + gap + "일 차이납니다. 날짜가 맞는지 확인해주세요." : "";
-  }
-  try {
-    const now = new Date();
-    fCwDate.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
-  } catch (e) {}
-  fCwDate.addEventListener("change", updateCwDisplay);
-  fCwDate.addEventListener("input", updateCwDisplay);
-
-  function parseLocalDate(value) {
-    if (!value) return null;
-    const [yy, mm, dd] = value.split("-").map(Number);
-    return new Date(yy, mm - 1, dd);
-  }
-
-  updateCwDisplay();
-
-  let liveMasterZip = null,
-    liveStockZip = null,
-    masterFilename = "master_updated.xlsx",
-    stockFilename = "stock_status_updated.xlsx";
-
-  let downloadsCap = null,
-    downloadsChecked = false;
-  async function getDownloads() {
-    if (downloadsChecked) return downloadsCap;
-    downloadsChecked = true;
-    try {
-      if (window.claude && typeof window.claude.use === "function") {
-        downloadsCap = await window.claude.use("downloads");
-      }
-    } catch (e) {
-      downloadsCap = null;
-    }
-    return downloadsCap;
-  }
-
-  function setStatus(msg) {
-    statusLine.textContent = msg || "";
-  }
-  function showError(msg) {
-    errBox.textContent = msg;
-    errBox.classList.add("show");
-  }
-  function clearError() {
-    errBox.textContent = "";
-    errBox.classList.remove("show");
-  }
-
-  function fmt(n) {
-    return typeof n === "number" ? n.toLocaleString("ko-KR") : n;
-  }
-
-  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const serialLabel = (s) => {
-    const d = XP.excelSerialToUTCDate(s);
-    return (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + "(" + WD[d.getUTCDay()] + ")";
-  };
-
-  // 결과: 확인이 필요한 것을 맨 위에, 정상 처리 내역은 접어 둔다.
-  function renderResults(res) {
-    const attn = []; // {title, items[]}
-    const ok = [];   // 문자열
-    const add = (title, items) => { if (items && items.length) attn.push({ title, items }); };
-
-    add("확인 필요 — 일반", res.warnings);
-    if (res.mrIssues && res.mrIssues.length) add("MR 계산", res.mrIssues);
-
-    if (res.freeze) for (const s of res.freeze.sources) {
-      if (s.status === "frozen") ok.push("지난 주차 고정(" + s.label + ") " + s.weeks + " · " + fmt(s.cells) + "셀");
-      else if (s.status === "skipped") add("지난 주차 고정 건너뜀", [s.label + ": " + s.reason]);
-    }
-
-    if (res.billing) {
-      const b = res.billing;
-      const parts = Object.entries(b.perCorp).map(([c, s]) => c + " " + fmt(s.rows) + "행·수량 " + fmt(s.qty) + (s.returns ? " (반품 " + s.returns + "건 " + fmt(s.returnQty) + " 차감)" : "") + " · " + serialLabel(s.minDate) + "~" + serialLabel(s.maxDate));
-      ok.push("빌링Raw " + fmt(b.rowsWritten) + "행 반영 — " + parts.join(" / ") + " · 실적 마감 " + serialLabel(b.cutoff) + " (원본 합계와 일치)");
-      if (res.billingPatch && res.billingPatch.weekendCells) ok.push("주말 빌링 포함 · 기준일은 입력한 날짜로 고정 (엑셀을 열어도 바뀌지 않음)");
-    }
-    if (res.psi) ok.push("PSI SAP RAW " + fmt(res.psi.rowsWritten) + "행 · 기준 " + res.psi.cwAnchor);
-    if (res.fhr) {
-      const s = res.fhr.stats;
-      ok.push("Forecast Hankook " + fmt(s.filled) + "품번 반영 · 기준 " + res.fhr.cwAnchor);
-      const items = [];
-      if (res.fhr.noMcode && res.fhr.noMcode.length) items.push("마스터 Forecast Hankook 시트 B열에 M-Code 가 없어 MR 에 반영되지 않는 품번: " + res.fhr.noMcode.join(", "));
-      if (s.rowMissing) items.push("마스터에 없는 품번 " + s.rowMissing + "개: " + res.fhr.report.filter((r) => r.status === "row_missing").slice(0, 20).map((r) => r.partNo).join(", "));
-      if (res.fhr.outOfRangeWeeks && res.fhr.outOfRangeWeeks.length) items.push("범위 밖 주차(값 못 채움): " + res.fhr.outOfRangeWeeks.join(", "));
-      add("Forecast Hankook", items);
-    }
-
-    if (res.links) {
-      const L = res.links;
-      if (L.repaired) ok.push("월간 MR 연결 복구 " + fmt(L.repaired) + "셀 (오더_선적 AH~AW ← MR_순수 월합계)" + (L.ok ? " · 이미 맞던 " + fmt(L.ok) + "셀은 그대로" : ""));
-      const items = [];
-      if (L.skipped && L.skipped.length) for (const s of L.skipped.slice(0, 20)) items.push(s.key + ": " + s.reason);
-      if (L.verifyFailed) items.push("복구 후 다시 확인했을 때 맞지 않는 셀 " + L.verifyFailed + "개");
-      add("월간 MR 연결", items);
-    }
-    if (res.caches && (res.caches.weekCells || res.caches.monthCells)) ok.push("MR 계산값 갱신 — 주간 " + fmt(res.caches.weekCells) + "칸 · 월합계 " + fmt(res.caches.monthCells) + "칸 (엑셀 저장값과 달랐던 칸을 다시 계산한 값으로 맞춤)");
-    if (res.diffs && res.diffs.length) {
-      const byRow = new Map();
-      for (const d of res.diffs) { const k = d.corp + " " + d.mcode; byRow.set(k, (byRow.get(k) || 0) + 1); }
-      ok.push("다시 계산한 값이 이전 저장값과 다른 곳: " + [...byRow.entries()].slice(0, 12).map(([k, n]) => k + " " + n + "주").join(", ") + (byRow.size > 12 ? " 외 " + (byRow.size - 12) + "건" : "") + " (새 파일 반영 또는 오래된 저장값)");
-    }
-
-    if (res.sellin) {
-      const s = res.sellin.stats;
-      ok.push("Sellin 반영 " + fmt(s.filled) + "행 (7~" + s.lastRow + "행) · ATP " + s.atpCol + "열 · Confirm 수량 " + s.confirmCol + "열 · In production " + s.inProdCol + "열 (헤더 이름으로 찾음)");
-      const items = [];
-      if (s.ttlRepaired) ok.push("TTL 수식 복구 " + s.ttlRepaired + "칸 (값으로 굳어 있던 칸)");
-      if (s.spacerCleared) ok.push("빈 열에 잘못 들어가 있던 숫자 " + s.spacerCleared + "칸 정리");
-      for (const w of res.sellin.rowWarnings || []) items.push(w);
-      for (const r of res.sellin.report) {
-        if (r.status === "missing") items.push(r.mcode + " (" + r.corp + ") 행 " + r.row + ": Sellin 원본에 M-Code 없음");
-        else if (r.status === "corp_unmatched") items.push(r.mcode + " (" + r.corp + ") 행 " + r.row + ": 법인 이름을 못 찾아 합산치를 채움 — 직접 확인");
-      }
-      add("Sellin", items);
-    }
-
-    if (res.stock) {
-      const S = res.stock, st = S.stats;
-      ok.push("Stock Status 자동채움 " + fmt(st.filled) + "행");
-      if (S.stockCols) ok.push("재고 열을 이름으로 찾음 (오더_선적 " + Object.entries(S.ofCols || {}).map(([k, v]) => k + " " + v).join(" · ") + ")");
-      const items = [];
-      if (S.noMaster && S.noMaster.length) items.push("마스터에 없음 — 채우지 못함: " + S.noMaster.map((r) => "행 " + r.row + " " + r.ucode + " " + r.mcode).join(" / "));
-      if (S.dupLines && S.dupLines.length) items.push("같은 규격 줄이 둘인 곳 (둘 다 채웠으니 한 줄은 직접 삭제): " + S.dupLines.map((d) => d.corp + " " + d.mcode + " [행 " + d.rows.join("·") + "]").join(" / "));
-      {
-        const miss = new Map();
-        for (const r of S.report) if (r.status === "missing" && !(S.noMaster || []).some((n) => n.row === r.row)) {
-          const k = r.ucode + " " + r.mcode;
-          if (!miss.has(k)) miss.set(k, []);
-          miss.get(k).push(r.row);
-        }
-        if (miss.size) items.push("마스터(MR_순수·오더_선적)에 이 법인·M-Code 가 없어 비워 둠: " + [...miss.entries()].map(([k, rows]) => k + " [행 " + rows.join("·") + "]").join(" / "));
-      }
-      for (const r of S.report) if (r.sourceErrors && r.sourceErrors.length) items.push("행 " + r.row + " " + r.mcode + ": " + r.sourceErrors.join(",") + "열 원본이 오류 상태");
-      if (S.ttlWarnings && S.ttlWarnings.length) for (const w of S.ttlWarnings) items.push(typeof w === "string" ? w : JSON.stringify(w));
-      if (S.writeErrors && S.writeErrors.length) for (const w of S.writeErrors) items.push(typeof w === "string" ? w : JSON.stringify(w));
-      add("Stock Status", items);
-      const D = S.direct;
-      if (D) {
-        const it = [], lab = { de: "독일", mx: "멕시코" };
-        for (const k of ["de", "mx"]) {
-          const x = D[k];
-          if (!x) continue;
-          const okAll = x.lines.every((l) => l.ok);
-          ok.push("직수출 MR · " + lab[k] + " — " + x.lines.length + "규격 반영 (" + x.sheet + " 시트" + (x.weeks ? " · ETA " + x.weeks + ", 8주 앞당김" : "") + ")" + (okAll ? " · 읽은 수량 = 쓴 수량" : ""));
-          for (const l of x.lines) ok.push("  " + lab[k] + " " + l.mcode + " [행 " + l.rows.join("·") + "] 원본 " + fmt(l.total) + " → 반영 " + fmt(l.written) + (l.past ? " · 지난 주차 제외 " + fmt(l.past) : "") + (l.beyond ? " · 18주 밖 제외 " + fmt(l.beyond) : ""));
-          if (!okAll) it.push(lab[k] + ": 읽은 수량과 쓴 수량이 다른 규격 " + x.lines.filter((l) => !l.ok).map((l) => l.mcode).join(", "));
-          for (const n of x.noWeek) it.push(lab[k] + ": 선적 주차가 없는 줄이라 뺐습니다 — 원본 " + n.row + "행 " + n.mcode + " " + fmt(n.qty) + "개 (주차 '" + n.cw + "')");
-          for (const n of x.noRow) it.push(lab[k] + ": 주간재고에 이 규격 줄이 없어 쓰지 못했습니다 — " + n.mcode + " " + fmt(n.qty) + "개 (18주 안)");
-          for (const n of x.unknownPart) it.push(lab[k] + ": 주간재고 VW MX 줄에 없는 품번이라 M-Code 를 몰라 뺐습니다 — " + n.part + " " + fmt(n.qty) + "개");
-          for (const d of x.dupRows) it.push(lab[k] + ": 같은 규격 줄이 둘 — " + d.mcode + " [행 " + d.rows.join("·") + "] (두 줄 모두 같은 MR)");
-        }
-        for (const m of D.notUploaded) it.push(m);
-        for (const m of D.errors) it.push(m);
-        if (D.skippedEmpty.length) ok.push("직수출 줄 중 Y~AP가 모두 빈칸이라 손대지 않은 줄: " + D.skippedEmpty.map((t) => t.row + "행 " + t.mcode).join(", "));
-        if (D.skippedHq.length) ok.push("HQ 직수출 줄은 손대지 않음: " + D.skippedHq.map((t) => t.row + "행 " + t.mcode).join(", "));
-        ok.push("직수출(JP·HQ) 줄의 재고 칸은 FOB 규격이라 채우지 않음");
-        add("직수출 MR", it);
-      }
-    }
-
-    if (res.keyCheck) {
-      if (res.keyCheck.problems.length) add("빌링·롤링 행 짝 확인 (고객 실적이 엉뚱한 규격에 붙을 수 있음)", res.keyCheck.problems.map((p) => "MR_순수 " + p.row + "행 " + p.corp + " " + p.mcode + ": " + p.reason));
-      else ok.push("빌링·롤링 행 짝 확인 — MR_순수 " + res.keyCheck.checked + "줄 모두 마스터의 같은 (법인, M-Code) 줄과 일치");
-    }
-    if (res.snapshot) {
-      const sn = res.snapshot;
-      ok.push("MR 스냅샷 저장 — " + fmt(sn.added) + "줄 (" + (sn.replaced ? "같은 주차 " + fmt(sn.replaced) + "줄 덮어씀 · " : "") + "보관 " + sn.weeksKept + "주" + (sn.droppedWeeks.length ? " · 오래된 " + sn.droppedWeeks.join(",") + " 삭제" : "") + ")");
-    } else if (res.snapshotInfo) ok.push("MR 스냅샷은 저장하지 않음");
-    if (res.trend && res.trend.changed) ok.push("MR_추이 법인 필터에 OE Sales Team 2 추가");
-    if (res.views) ok.push("새 화면 갱신 — 'MR 추이(월별)' (규격 " + res.views.specs + "개 · 조회 " + res.views.dates + "주) · '빌링·롤링 vs 확정'" + (res.views.trend.created ? " (이번에 새로 추가됨)" : ""));
-    if (res.calcChain && res.calcChain.removed) ok.push("엑셀 계산 순서 목록 제거 (열 때 자동 재생성)");
-
-    const bannerCls = attn.length ? "check" : "ok";
-    const bannerTxt = attn.length ? "확인 필요 " + attn.reduce((n, a) => n + a.items.length, 0) + "건" : "완료";
-    let html = '<div class="banner ' + bannerCls + '">' + bannerTxt + "</div>";
-    for (const a of attn) html += '<div class="attn"><h3>' + esc(a.title) + "</h3>" + a.items.map((i) => '<div class="item">· ' + esc(i) + "</div>").join("") + "</div>";
-    html += '<details class="ok-details"' + (attn.length ? "" : " open") + "><summary>✓ 정상 처리 " + ok.length + "건 보기</summary>" + ok.map((o) => '<div class="stat-line"><span class="dot blue"></span><span>' + esc(o) + "</span></div>").join("") + "</details>";
-    resultBody.innerHTML = html;
-    resultBox.classList.add("show");
-  }
-
-  function askSnapshot(info, cwLabel) {
-    return new Promise((resolve) => {
-      const m = el("snap-modal");
-      const parts = [cwLabel + " MR 전체를 스냅샷 표에 쌓습니다."];
-      if (info.exists) parts.push("⚠ 이 주차는 이미 저장돼 있습니다 (" + info.existingRows + "줄). 저장하면 마지막 것으로 덮어씁니다.");
-      parts.push("저장된 조회 주차: " + (info.weeks.length ? info.weeks.join(", ") : "없음") + " · 최대 26주 보관");
-      if (info.gapWarn) parts.push("⚠ " + info.gapWarn);
-      if (info.newerWarn) parts.push("⚠ " + info.newerWarn);
-      el("snap-msg").innerHTML = parts.map(esc).join("<br>");
-      m.classList.add("show");
-      const done = (v) => { m.classList.remove("show"); el("snap-save").onclick = el("snap-skip").onclick = el("snap-cancel").onclick = null; resolve(v); };
-      el("snap-save").onclick = () => done("save");
-      el("snap-skip").onclick = () => done("skip");
-      el("snap-cancel").onclick = () => done("cancel");
-    });
-  }
-
-  function fileNameWithCw(name, wk, suffix) {
-    const base = name.replace(/\.xlsx$/i, "");
-    const withCw = /CW\s*\d+/i.test(base) ? base.replace(/CW\s*\d+/i, "CW" + wk) : base + "_CW" + wk;
-    return withCw + suffix + ".xlsx";
-  }
-
-  runBtn.addEventListener("click", async () => {
-    clearError();
-    resultBox.classList.remove("show");
-    dlMaster.classList.remove("show");
-    dlStock.classList.remove("show");
-    liveMasterZip = null;
-    liveStockZip = null;
-
-    const masterFile = fMaster.files[0];
-    if (!masterFile) { showError("마스터 파일을 먼저 올려주세요."); return; }
-    const date = parseLocalDate(fCwDate.value);
-    if (!date) { showError("기준 날짜를 입력해주세요."); return; }
-    const nlFile = fNl.files[0], esFile = fEs.files[0];
-    if ((nlFile && !esFile) || (!nlFile && esFile)) { showError("빌링 Raw 는 네덜란드와 스페인을 같이 올려야 합니다. 한쪽만 올리면 반대쪽 빌링이 비게 됩니다."); return; }
-    const fhDate = parseLocalDate(fFhDate.value) || date;
-    const wk = PL.isoWeekInfo(date).week;
-
-    runBtn.disabled = true;
-    try {
-      setStatus("파일 여는 중...");
-      const masterZip = await loadZip(masterFile);
-      const inputs = {
-        date, fhDate, pic: (fPic.value || "").trim() || "홍현제",
-        master: jsZipWrapper(masterZip),
-        nl: nlFile ? jsZipWrapper(await loadZip(nlFile)) : null,
-        es: esFile ? jsZipWrapper(await loadZip(esFile)) : null,
-        psiSap: fPsiSap.files[0] ? jsZipWrapper(await loadZip(fPsiSap.files[0])) : null,
-        fh: fFh.files[0] ? jsZipWrapper(await loadZip(fFh.files[0])) : null,
-        sellin: fSellin.files[0] ? jsZipWrapper(await loadZip(fSellin.files[0])) : null,
-        de: fDe.files[0] ? jsZipWrapper(await loadZip(fDe.files[0])) : null,
-        mx: fMx.files[0] ? jsZipWrapper(await loadZip(fMx.files[0])) : null,
-        onSnapshotConfirm: (info) => { setStatus("스냅샷 저장 여부를 선택해주세요..."); return askSnapshot(info, "CW" + wk); },
-      };
-      let stockZip = null;
-      if (fStock.files[0]) { stockZip = await loadZip(fStock.files[0]); inputs.stock = jsZipWrapper(stockZip); }
-
-      setStatus("처리 중...");
-      const res = await PL.runAll(inputs);
-      if (res.cancelled) {
-        setStatus("취소했습니다. 아무 파일도 만들지 않았습니다.");
-        resultBody.innerHTML = '<div class="banner stop">중단 — 사용자가 취소</div>';
-        resultBox.classList.add("show");
-        return;
-      }
-      liveMasterZip = masterZip;
-      masterFilename = fileNameWithCw(masterFile.name, wk, "_업데이트");
-      if (stockZip) { liveStockZip = stockZip; stockFilename = fileNameWithCw(fStock.files[0].name, wk, "_자동채움"); }
-      renderResults(res);
-      dlMaster.classList.add("show");
-      if (liveStockZip) dlStock.classList.add("show");
-      setStatus("");
-    } catch (e) {
-      console.error(e);
-      resultBody.innerHTML = '<div class="banner stop">중단 — 파일을 만들지 않았습니다</div><div class="attn"><div class="item">' + esc(e && e.message ? e.message : String(e)) + "</div></div>";
-      resultBox.classList.add("show");
-      setStatus("");
-    } finally {
-      runBtn.disabled = false;
-    }
+      console.error(e); render(); stop("마스터를 만들지 못했어요 · " + (e && e.message ? e.message : String(e))); setStatus("");
+    } finally { el("run").disabled = false; }
   });
+  function nameCw(n, wk, suf) { const b = n.replace(/\.xlsx$/i, ""); return (/CW\s*\d+/i.test(b) ? b.replace(/CW\s*\d+/i, "CW" + wk) : b + "_CW" + wk) + suf + ".xlsx"; }
 
-  // Plain-browser fallback: <a download> + blob: URL click.
-  function browserDownloadBlob(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    try {
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } finally {
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // 결과 숫자 3개: MR 회차 · 크게 바뀐 규격 · 비교 롤링
+  async function metrics(out, base) {
+    const h = await WR.readTable(live, "이력DB", 7); const ym0 = CORE.ymOf(base), ym6 = CORE.addMonths(ym0, 5);
+    const revs = [...new Set(h.filter((x) => x[1] === "MR").map((x) => x[0]))].sort((a, b) => a - b);
+    let top = null;
+    if (revs.length > 1) {
+      const a = revs[revs.length - 1], b = revs[revs.length - 2], s = {};
+      for (const x of h) if (x[1] === "MR" && (x[0] === a || x[0] === b) && x[5] >= ym0 && x[5] <= ym6) { const k = x[4] + " · " + x[3]; s[k] = (s[k] || 0) + (x[0] === a ? 1 : -1) * x[6]; }
+      for (const [k, v] of Object.entries(s)) if (!top || Math.abs(v) > Math.abs(top[1])) top = [k, v];
     }
+    const M = (l, v, s, c) => '<div class="m"><div class="ml">' + l + '</div><div class="mv"' + (c ? ' style="color:' + c + '"' : "") + ">" + esc(v) + '</div><div class="ms">' + esc(s || "") + "</div></div>";
+    el("met").innerHTML = M("MR 회차", "CW" + CORE.isoWeek(base).w + " 저장", "보관 " + out.revs + "회" + (out.carried ? " · 이월 " + out.carried + "규격" : "")) +
+      M("MR 크게 바뀜", top ? (top[1] > 0 ? "+" : "") + fmt(top[1]) : "-", top ? top[0] + " · 6개월 합" : "비교할 회차 없음", top ? (top[1] > 0 ? "var(--bad)" : "var(--acc)") : "") +
+      M("비교 롤링", out.roll.cmp || "-", out.roll.cmpChanged ? "자동으로 바꿈" : out.roll.cmp && out.roll.cmp !== out.roll.auto ? "직접 고른 판" : "이번 달 직전 판");
   }
 
-  async function downloadZip(zip, filename) {
-    let blob;
-    try {
-      blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
-    } catch (e) {
-      showError("다운로드 파일 생성에 실패했습니다: " + (e && e.message ? e.message : String(e)));
-      return;
-    }
-    const downloads = await getDownloads();
-    if (downloads) {
-      try {
-        await downloads.save({ filename, data: blob });
-        return;
-      } catch (e) {
-        if (e && e.code === "declined") return;
-      }
-    }
-    try {
-      browserDownloadBlob(blob, filename);
-    } catch (e) {
-      showError("다운로드에 실패했습니다: " + (e && e.message ? e.message : String(e)));
-    }
+  async function saveExp() {
+    if (!live) return; el("s-exp").disabled = true;
+    try { const r = await WR.saveSubmission(live, "예상실적", { base: liveBase, 차수: el("s-ch").value }); el("sub-msg").textContent = r.rows + "줄 · 합 " + fmt(r.total) + (r.replaced ? " · 덮어씀" : "") + " · 마스터를 다시 받으세요"; }
+    catch (e) { el("sub-msg").textContent = "저장 실패: " + e.message; }
+    el("s-exp").disabled = false;
   }
+  el("s-exp").addEventListener("click", saveExp);
 
-  dlMaster.addEventListener("click", () => {
-    if (liveMasterZip) downloadZip(liveMasterZip, masterFilename);
-  });
-  dlStock.addEventListener("click", () => {
-    if (liveStockZip) downloadZip(liveStockZip, stockFilename);
-  });
+  // ---- 다운로드 ----
+  let DL = null, DLc = false;
+  async function getDL() { if (DLc) return DL; DLc = true; try { if (window.claude && typeof window.claude.use === "function") DL = await window.claude.use("downloads"); } catch (e) { DL = null; } return DL; }
+  async function download(zip, name) {
+    let blob; try { blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" }); } catch (e) { return stop("파일 생성 실패: " + e.message); }
+    const d = await getDL();
+    if (d) { try { await d.save({ filename: name, data: blob }); return; } catch (e) { if (e && e.code === "declined") return; } }
+    try { const u = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); } catch (e) { stop("다운로드 실패: " + e.message); }
+  }
+  el("dl-master").addEventListener("click", () => live && download(live, masterName));
+  el("dl-stock").addEventListener("click", () => liveStock && download(liveStock, stockName));
 })();
-
 </script>
 </body>
 </html>
