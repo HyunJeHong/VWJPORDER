@@ -3722,6 +3722,16 @@ const WR = (function () {
     }
   }
 
+  // MR 원본이 앞으로 몇 주까지 있는지 → 규격별 'MR끝' 줄 (엑셀이 그 뒤 주를 마지막 4주 평균으로 채움)
+  function horizonRows(src, rows, items, esPsi) {
+    let h = 0;
+    if (esPsi && esPsi.psi && esPsi.psi.length) { const d = Math.max(...esPsi.psi.map((p) => p[3])); h = C.mondayOf(d); }
+    else for (const r of rows) if (r[0] === "MR" && r[4] && r[4] > h) h = r[4];
+    if (!h) return [];
+    const same = (x) => x === src || (src === "멕시코 FC" && x === "멕시코 FOB");
+    return items.filter((i) => same(i.MR출처)).map((i) => ["MR끝", i.법인, i.M, src, h, null, h, src]);
+  }
+
   // ---------- 주간 실행 ----------
   // parsed: { '출처이름': rows } (올린 것만). 올리지 않은 출처는 기존 데이터 유지 (이력에는 '이월'로 표시).
   // opts: { team: parseTeam 결과, esPsi: parseEsFile 결과 }
@@ -3733,7 +3743,7 @@ const WR = (function () {
     if (lastRev != null && base < lastRev) throw new Error("올린 마스터에 이미 " + C.cwLabel(lastRev) + " MR 회차가 있습니다 (기준 날짜 " + C.cwLabel(base) + "보다 새것) — 날짜나 마스터 파일을 확인해주세요");
     const old = await readTable(zip, "데이터", 8);
     const replaced = new Set(Object.keys(parsed));
-    const kept = old.filter((r) => !replaced.has(String(r[7])));
+    const kept = old.filter((r) => !replaced.has(String(r[7])) && String(r[7]) !== "중국산 오더");
     const keptSrc = [...new Set(kept.map((r) => String(r[7])))];
     let rows = kept.concat(...Object.values(parsed));
     rows.sort((a, b) => (a[0] + a[1]).localeCompare(b[0] + b[1]) || a[2] - b[2] || (a[4] || 0) - (b[4] || 0) || a[5] - b[5]);
@@ -3895,7 +3905,7 @@ const WR = (function () {
     "윈터 FC": (z, it, b) => C.parseFc(z, it, b), "중국산 오더": (z, it, b) => C.parseCn(z, it, b), "빌링 NL": (z, it, b) => C.parseBill(z, it, b, "Netherland"),
     "빌링 ES": (z, it, b) => C.parseBill(z, it, b, "Spain"), "독일 FOB": (z, it, b) => C.parseDe(z, it, b), "멕시코 FC": (z, it, b) => C.parseMx(z, it, b, 7), "팀 롤링": (z, it, b) => C.parseTeam(z, it, b, "홍현제"),
   };
-  return { readItems, definedRef, weeklyUpdate, saveSubmission, savedList, readTable, detect, PARSE };
+  return { horizonRows, readItems, definedRef, weeklyUpdate, saveSubmission, savedList, readTable, detect, PARSE };
 })();
 if (typeof module !== "undefined") module.exports = WR;
 
@@ -3912,7 +3922,7 @@ if (typeof module !== "undefined") module.exports = WR;
   const CATS = [
     ["기준", [["마스터", "지난주 마스터"]]],
     ["수요 · MR", [["역외산 PSI", "네덜란드 PSI"], ["스페인 PSI", "스페인 PSI"], ["윈터 FC", "Forecast Hankook"], ["독일 FOB", "독일 직수출"], ["멕시코 FC", "멕시코 직수출"]]],
-    ["재고 · 실적", [["주간재고", "주간재고"], ["Sell-In PSI", "Sellin"], ["빌링 NL", "빌링 네덜란드"], ["빌링 ES", "빌링 스페인"], ["중국산 오더", "중국산 오더 현황"]]],
+    ["재고 · 실적", [["주간재고", "주간재고"], ["Sell-In PSI", "Sellin"], ["빌링 NL", "빌링 네덜란드"], ["빌링 ES", "빌링 스페인"]]],
     ["계획 · 롤링", [["팀 롤링", "팀 사계/롤링"]]],
   ];
   const LABEL = {}; CATS.forEach(([, l]) => l.forEach(([k, n]) => (LABEL[k] = n)));
@@ -4026,7 +4036,8 @@ if (typeof module !== "undefined") module.exports = WR;
 
   // ---- 실행 ----
   let live = null, liveStock = null, liveBase = null, masterName = "", stockName = "";
-  const MR_SRC = ["역외산 PSI", "스페인 PSI", "윈터 FC", "독일 FOB", "멕시코 FC", "Sell-In PSI", "빌링 NL", "빌링 ES", "중국산 오더"];
+  const MR_SRC = ["역외산 PSI", "스페인 PSI", "윈터 FC", "독일 FOB", "멕시코 FC", "Sell-In PSI", "빌링 NL", "빌링 ES"];
+  const HZ_SRC = ["역외산 PSI", "스페인 PSI", "윈터 FC", "독일 FOB", "멕시코 FC"];
   el("run").addEventListener("click", async () => {
     el("stop").style.display = "none"; el("res").style.display = "none"; live = liveStock = null;
     for (const k of Object.keys(notes)) delete notes[k];
@@ -4052,7 +4063,8 @@ if (typeof module !== "undefined") module.exports = WR;
             notes[k] = { t: "판계 " + c.판계.split("·").pop() + " · 롤링 " + r.rollVers.length + "판" + (r.hasCur ? (curN ? " · " + r.cur + "판 있음" : " · " + r.cur + "판 작성 중") : ""), tip };
             if (c.마스터에없는규격 !== "-") notes[k].tip += " · 마스터에 없는 규격(건너뜀): " + c.마스터에없는규격;
           } else {
-            parsed[k] = r.rows; notes[k] = { tip: tip + " · " + fmt(r.rows.length) + "줄" };
+            const hz = HZ_SRC.includes(k) ? WR.horizonRows(k, r.rows, items, k === "스페인 PSI" ? r : null) : [];
+            parsed[k] = r.rows.concat(hz); notes[k] = { tip: tip + " · " + fmt(r.rows.length) + "줄" + (hz.length ? " · MR 끝 CW" + CORE.isoWeek(hz[0][4]).w : "") };
             if (k === "스페인 PSI") { opts.esPsi = r; notes[k].t = c.판 + "판" + (r.조회일 < base ? " · 이번 주(CW" + wk + ")보다 이전 파일" : ""); if (r.조회일 < base) notes[k].lv = "warn"; if (r.missing.length) { notes[k].lv = "warn"; notes[k].t += " · 없는 품목 " + r.missing.join(", "); } }
             if (c.마스터에없는품번 && c.마스터에없는품번 !== "-") notes[k].tip += " · 마스터에 없는 품번(건너뜀): " + c.마스터에없는품번;
             if (!r.rows.length) { notes[k].lv = "warn"; notes[k].t = "반영된 줄이 0이에요 · 파일 기간과 품목을 확인해주세요"; }
@@ -4084,17 +4096,17 @@ if (typeof module !== "undefined") module.exports = WR;
 
   // 결과 숫자 3개: MR 회차 · 크게 바뀐 규격 · 비교 롤링
   async function metrics(out, base) {
-    const h = await WR.readTable(live, "이력DB", 7); const ym0 = CORE.ymOf(base), ym6 = CORE.addMonths(ym0, 5);
-    const revs = [...new Set(h.filter((x) => x[1] === "MR").map((x) => x[0]))].sort((a, b) => a - b);
+    const h = await WR.readTable(live, "이력DB", 7); const end = base + 7 * 20;
+    const revs = [...new Set(h.filter((x) => x[1] === "MR주").map((x) => x[0]))].sort((a, b) => a - b);
     let top = null;
     if (revs.length > 1) {
       const a = revs[revs.length - 1], b = revs[revs.length - 2], s = {};
-      for (const x of h) if (x[1] === "MR" && (x[0] === a || x[0] === b) && x[5] >= ym0 && x[5] <= ym6) { const k = x[4] + " · " + x[3]; s[k] = (s[k] || 0) + (x[0] === a ? 1 : -1) * x[6]; }
+      for (const x of h) if (x[1] === "MR주" && (x[0] === a || x[0] === b) && x[5] >= base && x[5] < end) { const k = x[4] + " · " + x[3]; s[k] = (s[k] || 0) + (x[0] === a ? 1 : -1) * x[6]; }
       for (const [k, v] of Object.entries(s)) if (!top || Math.abs(v) > Math.abs(top[1])) top = [k, v];
     }
     const M = (l, v, s, c) => '<div class="m"><div class="ml">' + l + '</div><div class="mv"' + (c ? ' style="color:' + c + '"' : "") + ">" + esc(v) + '</div><div class="ms">' + esc(s || "") + "</div></div>";
     el("met").innerHTML = M("MR 회차", "CW" + CORE.isoWeek(base).w + " 저장", "보관 " + out.revs + "회" + (out.carried ? " · 이월 " + out.carried + "규격" : "")) +
-      M("MR 크게 바뀜", top ? (top[1] > 0 ? "+" : "") + fmt(top[1]) : "-", top ? top[0] + " · 6개월 합" : "비교할 회차 없음", top ? (top[1] > 0 ? "var(--bad)" : "var(--acc)") : "") +
+      M("MR 크게 바뀜", top ? (top[1] > 0 ? "+" : "") + fmt(top[1]) : "-", top ? top[0] + " · 20주 합" : "비교할 회차 없음", top ? (top[1] > 0 ? "var(--bad)" : "var(--acc)") : "") +
       M("비교 롤링", out.roll.cmp || "-", out.roll.cmpChanged ? "자동으로 바꿈" : out.roll.cmp && out.roll.cmp !== out.roll.auto ? "직접 고른 판" : "이번 달 직전 판");
   }
 
