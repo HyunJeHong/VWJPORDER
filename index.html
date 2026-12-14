@@ -55,7 +55,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Se
   <div class="res" id="res">
     <div class="met" id="met"></div>
     <div class="dl"><button id="dl-master">마스터 받기</button><button id="dl-stock" disabled>주간재고 받기</button></div>
-    <div class="sub">예상실적 확정 저장 <select id="s-ch"><option>1차</option><option>2차</option><option>3차</option></select><button id="s-exp">저장</button><span id="sub-msg"></span></div>
+
   </div>
   <div class="hint">브라우저 안에서만 처리해요 (서버로 보내지 않음) · 안 올린 파일은 지난 값을 그대로 쓰고 이력에 '이월'로 남겨요 · 오더 수치는 받은 마스터를 엑셀에서 열면 다시 계산돼요</div>
 </div></div>
@@ -3472,13 +3472,14 @@ const CORE = (function () {
     if (!cU || !cQ || !cP || !cJ) throw new Error("팀 파일 RAW 에 '업데이트 시점 · Sell-in Qty · 담당자 · 지법인' 열이 없습니다");
     const known = new Set(items.map((i) => i.법인 + "|" + i.M));
     const corpOf = (j, b) => { j = String(j || "").trim(); b = String(b || "").trim().toUpperCase(); if (j === "Netherland" || j === "Spain") return j; if (j === "OE Sales Team 2") return b === "VW MX" ? "MX 직수출" : "DE 직수출"; return null; };
-    const plan = new Map(), roll = new Map(), extra = new Set(); let n = 0;
+    const plan = new Map(), roll = new Map(), exp = new Map(), extra = new Set(); let n = 0;
     for (const [r, row] of s.g) {
       if (r <= hr || String(row.get(cP) || "").trim() !== pic) continue;
       const ym = Math.round(num(row.get(ix["YYYYMM"]))), kind = String(row.get(ix["구분"]) || "").trim(), up = Math.round(num(row.get(cU)));
       const corp = corpOf(row.get(cJ), cB ? row.get(cB) : ""), m = Math.round(num(row.get(ix["Material"]))), q = num(row.get(cQ));
       if (!ym || !up || !m) continue; n++;
       if (!corp || !known.has(corp + "|" + m)) { extra.add(m); continue; }
+      const ex = /^([123])\s*차\s*예상/.exec(kind); if (ex) { const k = ex[1] + "차|" + corp + "|" + m + "|" + ym; exp.set(k, (exp.get(k) || 0) + q); continue; }
       const tgt = kind === "사업계획" ? plan : kind === "Rolling" ? roll : null; if (!tgt) continue;
       const k = up + "|" + corp + "|" + m + "|" + ym; tgt.set(k, (tgt.get(k) || 0) + q);
     }
@@ -3491,7 +3492,9 @@ const CORE = (function () {
     const rollRows = [...roll].filter(([k]) => rollVers.includes(+k.split("|")[0])).map(([k, q]) => { const [up, corp, m, ym] = k.split("|"); return [base, "롤링", up, corp, +m, +ym, Math.round(q)]; });
     const cur = ymOf(base); const auto = rollVers.filter((v) => v < cur).pop() || null;
     const planUsed = [...new Set(planRows.map((r) => r[2]))];
-    return { planRows, rollRows, rollVers, auto, hasCur: rollVers.includes(cur), cur,
+    const expRows = [...exp].map(([k, q]) => { const [ch, corp, m, ym] = k.split("|"); return [base, "예상실적", ch, corp, +m, +ym, Math.round(q)]; });
+    const expChas = [...new Set(expRows.map((r) => r[2]))].sort(), expYms = [...new Set(expRows.map((r) => r[5]))].sort();
+    return { planRows, rollRows, rollVers, auto, hasCur: rollVers.includes(cur), cur, expRows, expChas, expYms,
       check: { 행: n, 판계: planUsed.join("·") || "-", 롤링판: rollVers.join("·") || "-", 마스터에없는규격: [...extra].join(", ") || "-" } };
   }
 
@@ -3757,7 +3760,21 @@ const WR = (function () {
     if (act.length) { const yms = new Set(act.map((r) => r[5])); hist = hist.filter((h) => !(h[1] === "실적" && yms.has(h[5]))).concat(act.map((r) => [base, "실적", String(r[5]), r[1], r[2], r[5], r[6]])); }
     // 팀 사계/롤링 파일: 판계 · 롤링 판을 통째로 바꿈
     const T = opts.team;
-    if (T) hist = hist.filter((h) => h[1] !== "판계" && h[1] !== "롤링").concat(T.planRows, T.rollRows);
+    const plan = { added: [], changed: [], kept: [] };
+    if (T) {
+      const tk = new Set(T.rollRows.map((r) => String(r[2]) + "|" + r[5])); hist = hist.filter((h) => !(h[1] === "롤링" && tk.has(String(h[2]) + "|" + h[5]))).concat(T.rollRows);
+      // 판계: 연도별로 한 번 저장하면 고정 · 같은 해 계획인데 더 늦게 만든 판(수정판)이 오면 그해만 바꿈
+      const yOf = (ym) => Math.floor(+ym / 100), byY = {};
+      for (const r of T.planRows) (byY[yOf(r[5])] = byY[yOf(r[5])] || []).push(r);
+      for (const [y, rows] of Object.entries(byY)) {
+        const nv = String(rows[0][2]), old = hist.filter((h) => h[1] === "판계" && yOf(h[5]) === +y), ov = old.length ? String(old[0][2]) : null;
+        if (!ov) { hist = hist.concat(rows); plan.added.push(y + "년 " + nv); }
+        else if (+nv > +ov) { hist = hist.filter((h) => !(h[1] === "판계" && yOf(h[5]) === +y)).concat(rows); plan.changed.push(y + "년 " + ov + "→" + nv); }
+        else plan.kept.push(y + "년 " + ov);
+      }
+    }
+    if (opts.expRoll && opts.expRoll.length) { const hk = new Set(hist.filter((h) => h[1] === "롤링").map((h) => String(h[2]) + "|" + h[5])); hist = hist.concat(opts.expRoll.filter((r) => !hk.has(String(r[2]) + "|" + r[5]))); }
+    if (opts.exp && opts.exp.length) { const ek = new Set(opts.exp.map((r) => r[2] + "|" + r[5])); hist = hist.filter((h) => !(h[1] === "예상실적" && ek.has(String(h[2]) + "|" + h[5]))).concat(opts.exp); }
     hist.sort((a, b) => a[0] - b[0] || String(a[1]).localeCompare(String(b[1])) || String(a[3]).localeCompare(String(b[3])) || a[4] - b[4] || a[5] - b[5]);
     const revs = [...new Set(hist.filter((h) => h[1] === "MR").map((h) => h[0]))].sort((a, b) => a - b).slice(-8);
     hist = hist.filter((h) => (h[1] !== "MR" && h[1] !== "MR주") || revs.includes(h[0]));
@@ -3770,7 +3787,7 @@ const WR = (function () {
     if (opts.esPsi) await writeEsPsi(zip, opts.esPsi.psi);
     await finish(zip);
     const gaps = lastRev != null ? Math.round((base - lastRev) / 7) : 0;
-    return { roll, dataRows: rows.length, keptSrc, carried: carried.size, snapRows: snap.length, weekRows: wsnap.length, revs: revs.length, gapWeeks: gaps, rollVers };
+    return { roll, plan, dataRows: rows.length, keptSrc, carried: carried.size, snapRows: snap.length, weekRows: wsnap.length, revs: revs.length, gapWeeks: gaps, rollVers };
   }
   // 문자열 셀 쓰기 (셀이 있어야 함)
   async function setText(zip, sheet, ref, text) {
@@ -3889,7 +3906,7 @@ const WR = (function () {
     if (names.includes("Stock Status_Europe")) return "주간재고";
     if (names.some((n) => /STOCK SIMULATION/i.test(n))) return "스페인 PSI";
     if (names.some((n) => /golf loading orders/i.test(n))) return "독일 FOB";
-    if (names.includes("RAW") && names.includes("PV")) return "팀 롤링";
+    if (names.includes("RAW") && names.some((n) => /^PV/i.test(n))) { const ss = await C.shared(zip); return ss.some((x) => /[123]\s*차\s*예상/.test(String(x))) ? "예상실적" : "팀 롤링"; }
     const ss = await C.shared(zip); let t = "";
     for (const s of sh.slice(0, 3)) { const x = await head(zip, s.path, 400000); if (!x) continue; const g = C.grid(x.slice(0, 400000), ss, null, 30); for (const [, row] of g) t += "|" + [...row.values()].join("|"); }
     if (/Número parte|Numero parte/i.test(t)) return "멕시코 FC";
@@ -3904,6 +3921,7 @@ const WR = (function () {
     "Sell-In PSI": (z, it, b) => C.parseSellin(z, it, b), "역외산 PSI": (z, it, b) => C.parseSap(z, it, b), "스페인 PSI": (z, it, b, f) => C.parseEsFile(z, it, b, f),
     "윈터 FC": (z, it, b) => C.parseFc(z, it, b), "중국산 오더": (z, it, b) => C.parseCn(z, it, b), "빌링 NL": (z, it, b) => C.parseBill(z, it, b, "Netherland"),
     "빌링 ES": (z, it, b) => C.parseBill(z, it, b, "Spain"), "독일 FOB": (z, it, b) => C.parseDe(z, it, b), "멕시코 FC": (z, it, b) => C.parseMx(z, it, b, 7), "팀 롤링": (z, it, b) => C.parseTeam(z, it, b, "홍현제"),
+    "예상실적": async (z, it, b) => { const r = await C.parseTeam(z, it, b, "홍현제"); if (!r.expRows.length) throw new Error("담당자 홍현제의 1·2·3차 예상 줄이 없어요"); return r; },
   };
   return { horizonRows, readItems, definedRef, weeklyUpdate, saveSubmission, savedList, readTable, detect, PARSE };
 })();
@@ -3924,6 +3942,7 @@ if (typeof module !== "undefined") module.exports = WR;
     ["수요 · MR", [["역외산 PSI", "네덜란드 PSI"], ["스페인 PSI", "스페인 PSI"], ["윈터 FC", "Forecast Hankook"], ["독일 FOB", "독일 직수출"], ["멕시코 FC", "멕시코 직수출"]]],
     ["재고 · 실적", [["주간재고", "주간재고"], ["Sell-In PSI", "Sellin"], ["빌링 NL", "빌링 네덜란드"], ["빌링 ES", "빌링 스페인"]]],
     ["계획 · 롤링", [["팀 롤링", "팀 사계/롤링"]]],
+    ["예상실적 · 그 달", [["예상 1차", "1차 · 월초"], ["예상 2차", "2차 · 월중순"], ["예상 3차", "3차 · 월말"]]],
   ];
   const LABEL = {}; CATS.forEach(([, l]) => l.forEach(([k, n]) => (LABEL[k] = n)));
   const files = {}, notes = {}; let target = null;
@@ -3956,6 +3975,7 @@ if (typeof module !== "undefined") module.exports = WR;
     for (const f of list) {
       if (target) { files[target] = f; delete notes[target]; target = null; continue; }
       setStatus(f.name + " 확인 중..."); const r = await classify(f);
+      if (r.slot === "예상실적") { const m = /([123])\s*차/.exec(f.name); r.slot = "예상 " + (m ? m[1] : (["1", "2", "3"].find((x) => !files["예상 " + x]) || "3")) + "차"; }
       if (r.slot && LABEL[r.slot]) { files[r.slot] = f; delete notes[r.slot]; } else miss.push(f.name + " — " + (r.reason || "알 수 없음"));
     }
     setStatus(miss.length ? "못 알아본 파일: " + miss.join(" · ") : ""); render();
@@ -4071,9 +4091,24 @@ if (typeof module !== "undefined") module.exports = WR;
           }
         } catch (e) { notes[k] = { lv: "bad", t: e.message + " · 지난 값을 그대로 썼어요" }; }
       }
+      const EXP = ["예상 1차", "예상 2차", "예상 3차"]; opts.exp = []; opts.expRoll = [];
+      for (const k of EXP) {
+        const f = files[k]; if (!f) continue;
+        setStatus(LABEL[k] + " 예상실적 읽는 중..."); await new Promise((r) => setTimeout(r, 0));
+        try {
+          const z = await JSZip.loadAsync(await f.arrayBuffer()); const r = await WR.PARSE["예상실적"](z, items, base, f.name);
+          const want = k.slice(3), use = r.expRows, has = r.expChas.includes(want);
+          opts.exp = opts.exp.filter((x) => !use.some((u) => u[2] === x[2] && u[5] === x[5])).concat(use); opts.expRoll = opts.expRoll.concat(r.rollRows);
+          const sm = (a) => fmt(a.reduce((s, x) => s + x[6], 0));
+          notes[k] = { t: r.expYms.map((y) => (y % 100) + "월").join("·") + " · " + r.expChas.map((c) => c + " " + sm(use.filter((x) => x[2] === c))).join(" · ") + (has ? "" : " · 이 칸(" + want + ")과 차수가 달라요"), lv: has ? "" : "warn",
+            tip: "파일 안 차수: " + r.expChas.join("·") + (r.check.마스터에없는규격 !== "-" ? " · 마스터에 없는 규격(건너뜀): " + r.check.마스터에없는규격 : "") };
+        } catch (e) { notes[k] = { lv: "bad", t: e.message + " · 지난 값을 그대로 썼어요" }; }
+      }
       setStatus("마스터에 쓰는 중...");
       const out = await WR.weeklyUpdate(mz, base, parsed, opts);
       if (out.gapWeeks > 1) notes["마스터"] = { lv: "warn", t: "직전 MR 회차와 " + out.gapWeeks + "주 간격이에요 · 사이 주는 비어 있어요" };
+      if (out.plan && opts.team) { const p = out.plan, n0 = notes["팀 롤링"] || {}; const pt = p.changed.length ? "판계 수정판 반영 " + p.changed.join(", ") : p.added.length ? "판계 새로 저장 " + p.added.join(", ") : "판계 그대로 (" + (p.kept.join(", ") || "-") + ")";
+        notes["팀 롤링"] = Object.assign(n0, { t: pt + " · 롤링 " + opts.team.rollVers.length + "판" + (opts.team.hasCur ? " · " + opts.team.cur + "판 있음" : ""), lv: p.changed.length ? "warn" : n0.lv }); }
       if (out.roll.keptOld) notes["팀 롤링"] = Object.assign(notes["팀 롤링"] || {}, { lv: "warn", t: "롤링 ⑥은 " + out.roll.keptOld + "에 쓴 값이라 그대로 뒀어요 · 팀 파일에 그 판이 들어오면 비워요" });
       if (out.roll.cleared) notes["팀 롤링"] = Object.assign(notes["팀 롤링"] || {}, { t: ((notes["팀 롤링"] || {}).t || "") + " · 새 달이라 롤링 ⑥을 비웠어요" });
       if (files["주간재고"]) {
@@ -4110,13 +4145,6 @@ if (typeof module !== "undefined") module.exports = WR;
       M("비교 롤링", out.roll.cmp || "-", out.roll.cmpChanged ? "자동으로 바꿈" : out.roll.cmp && out.roll.cmp !== out.roll.auto ? "직접 고른 판" : "이번 달 직전 판");
   }
 
-  async function saveExp() {
-    if (!live) return; el("s-exp").disabled = true;
-    try { const r = await WR.saveSubmission(live, "예상실적", { base: liveBase, 차수: el("s-ch").value }); el("sub-msg").textContent = r.rows + "줄 · 합 " + fmt(r.total) + (r.replaced ? " · 덮어씀" : "") + " · 마스터를 다시 받으세요"; }
-    catch (e) { el("sub-msg").textContent = "저장 실패: " + e.message; }
-    el("s-exp").disabled = false;
-  }
-  el("s-exp").addEventListener("click", saveExp);
 
   // ---- 다운로드 ----
   let DL = null, DLc = false;
