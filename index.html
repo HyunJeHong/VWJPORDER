@@ -3766,8 +3766,10 @@ const WR = (function () {
       // 판계: 연도별로 한 번 저장하면 고정 · 같은 해 계획인데 더 늦게 만든 판(수정판)이 오면 그해만 바꿈
       const yOf = (ym) => Math.floor(+ym / 100), byY = {};
       for (const r of T.planRows) (byY[yOf(r[5])] = byY[yOf(r[5])] || []).push(r);
-      for (const [y, rows] of Object.entries(byY)) {
-        const nv = String(rows[0][2]), old = hist.filter((h) => h[1] === "판계" && yOf(h[5]) === +y), ov = old.length ? String(old[0][2]) : null;
+      for (const [y, all] of Object.entries(byY)) {
+        const nv = String(Math.max(...all.map((r) => +r[2]))), seen = new Set();
+        const rows = all.filter((r) => { const k = r[2] + "|" + r[3] + "|" + r[4] + "|" + r[5]; if (String(r[2]) !== nv || seen.has(k)) return false; seen.add(k); return true; });
+        const old = hist.filter((h) => h[1] === "판계" && yOf(h[5]) === +y), ov = old.length ? String(old[0][2]) : null;
         if (!ov) { hist = hist.concat(rows); plan.added.push(y + "년 " + nv); }
         else if (+nv > +ov) { hist = hist.filter((h) => !(h[1] === "판계" && yOf(h[5]) === +y)).concat(rows); plan.changed.push(y + "년 " + ov + "→" + nv); }
         else plan.kept.push(y + "년 " + ov);
@@ -3941,7 +3943,7 @@ if (typeof module !== "undefined") module.exports = WR;
     ["기준", [["마스터", "지난주 마스터"]]],
     ["수요 · MR", [["역외산 PSI", "네덜란드 PSI"], ["스페인 PSI", "스페인 PSI"], ["윈터 FC", "Forecast Hankook"], ["독일 FOB", "독일 직수출"], ["멕시코 FC", "멕시코 직수출"]]],
     ["재고 · 실적", [["주간재고", "주간재고"], ["Sell-In PSI", "Sellin"], ["빌링 NL", "빌링 네덜란드"], ["빌링 ES", "빌링 스페인"]]],
-    ["계획 · 롤링", [["팀 롤링", "팀 사계/롤링"]]],
+    ["계획 · 롤링", [["팀 롤링", "롤링 · 전달 작성"], ["팀 롤링2", "롤링 · 전전달 작성"]]],
     ["예상실적 · 그 달", [["예상 1차", "1차 · 월초"], ["예상 2차", "2차 · 월중순"], ["예상 3차", "3차 · 월말"]]],
   ];
   const LABEL = {}; CATS.forEach(([, l]) => l.forEach(([k, n]) => (LABEL[k] = n)));
@@ -3975,6 +3977,11 @@ if (typeof module !== "undefined") module.exports = WR;
     for (const f of list) {
       if (target) { files[target] = f; delete notes[target]; target = null; continue; }
       setStatus(f.name + " 확인 중..."); const r = await classify(f);
+      if (r.slot === "팀 롤링") {
+        const m = /(\d{1,2})\s*월\s*작성/.exec(f.name), now = new Date(), m2 = ((now.getMonth() + 12 - 2) % 12) + 1;
+        r.slot = m && +m[1] === m2 ? "팀 롤링2" : "팀 롤링";
+        if (files[r.slot] && !files[r.slot === "팀 롤링" ? "팀 롤링2" : "팀 롤링"]) r.slot = r.slot === "팀 롤링" ? "팀 롤링2" : "팀 롤링";
+      }
       if (r.slot === "예상실적") { const m = /([123])\s*차/.exec(f.name); r.slot = "예상 " + (m ? m[1] : (["1", "2", "3"].find((x) => !files["예상 " + x]) || "3")) + "차"; }
       if (r.slot && LABEL[r.slot]) { files[r.slot] = f; delete notes[r.slot]; } else miss.push(f.name + " — " + (r.reason || "알 수 없음"));
     }
@@ -4072,13 +4079,15 @@ if (typeof module !== "undefined") module.exports = WR;
       if (!names.includes("데이터") || !names.includes("이력DB")) throw new Error(names.includes("오더_선적") ? "예전 양식 마스터예요. 새 마스터를 올려주세요." : "마스터에 '데이터' · '이력DB' 시트가 없어요.");
       const { items } = await WR.readItems(mz);
       const parsed = {}, opts = {};
-      for (const k of MR_SRC.concat(["팀 롤링"])) {
+      for (const k of MR_SRC.concat(["팀 롤링2", "팀 롤링"])) {
         const f = files[k]; if (!f) continue;
         setStatus(LABEL[k] + " 읽는 중..."); await new Promise((r) => setTimeout(r, 0));
         try {
-          const z = await JSZip.loadAsync(await f.arrayBuffer()); const r = await WR.PARSE[k](z, items, base, f.name);
+          const z = await JSZip.loadAsync(await f.arrayBuffer()); const r = await WR.PARSE[k === "팀 롤링2" ? "팀 롤링" : k](z, items, base, f.name);
           const c = r.check || {}; const tip = Object.entries(c).map(([a, b]) => a + " " + fmt(b)).join(" · ");
+          if (k === "팀 롤링2") { opts.team = r; notes[k] = { t: "롤링 " + r.rollVers.join("·") + "판", tip }; continue; }
           if (k === "팀 롤링") {
+            if (opts.team) { const p = opts.team; r.rollRows = p.rollRows.filter((x) => !r.rollVers.includes(+x[2])).concat(r.rollRows); r.planRows = p.planRows.concat(r.planRows); r.rollVers = [...new Set(p.rollVers.concat(r.rollVers))].sort((a, b) => a - b); }
             opts.team = r; const curN = r.rollRows.filter((x) => +x[2] === r.cur).reduce((a, x) => a + Math.abs(x[6]), 0);
             notes[k] = { t: "판계 " + c.판계.split("·").pop() + " · 롤링 " + r.rollVers.length + "판" + (r.hasCur ? (curN ? " · " + r.cur + "판 있음" : " · " + r.cur + "판 작성 중") : ""), tip };
             if (c.마스터에없는규격 !== "-") notes[k].tip += " · 마스터에 없는 규격(건너뜀): " + c.마스터에없는규격;
@@ -4107,7 +4116,7 @@ if (typeof module !== "undefined") module.exports = WR;
       setStatus("마스터에 쓰는 중...");
       const out = await WR.weeklyUpdate(mz, base, parsed, opts);
       if (out.gapWeeks > 1) notes["마스터"] = { lv: "warn", t: "직전 MR 회차와 " + out.gapWeeks + "주 간격이에요 · 사이 주는 비어 있어요" };
-      if (out.plan && opts.team) { const p = out.plan, n0 = notes["팀 롤링"] || {}; const pt = p.changed.length ? "판계 수정판 반영 " + p.changed.join(", ") : p.added.length ? "판계 새로 저장 " + p.added.join(", ") : "판계 그대로 (" + (p.kept.join(", ") || "-") + ")";
+      if (out.plan && opts.team && files["팀 롤링"]) { const p = out.plan, n0 = notes["팀 롤링"] || {}; const pt = p.changed.length ? "판계 수정판 반영 " + p.changed.join(", ") : p.added.length ? "판계 새로 저장 " + p.added.join(", ") : "판계 그대로 (" + (p.kept.join(", ") || "-") + ")";
         notes["팀 롤링"] = Object.assign(n0, { t: pt + " · 롤링 " + opts.team.rollVers.length + "판" + (opts.team.hasCur ? " · " + opts.team.cur + "판 있음" : ""), lv: p.changed.length ? "warn" : n0.lv }); }
       if (out.roll.keptOld) notes["팀 롤링"] = Object.assign(notes["팀 롤링"] || {}, { lv: "warn", t: "롤링 ⑥은 " + out.roll.keptOld + "에 쓴 값이라 그대로 뒀어요 · 팀 파일에 그 판이 들어오면 비워요" });
       if (out.roll.cleared) notes["팀 롤링"] = Object.assign(notes["팀 롤링"] || {}, { t: ((notes["팀 롤링"] || {}).t || "") + " · 새 달이라 롤링 ⑥을 비웠어요" });
