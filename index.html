@@ -4000,7 +4000,7 @@ if (typeof module !== "undefined") module.exports = WR;
   const CATS = [
     ["기준", [["마스터", "지난주 마스터"]]],
     ["수요 · MR", [["역외산 PSI", "네덜란드 PSI"], ["스페인 PSI", "스페인 PSI"], ["윈터 FC", "Forecast Hankook"], ["독일 FOB", "독일 직수출"], ["멕시코 FC", "멕시코 직수출"]]],
-    ["재고 · 실적", [["주간재고", "주간재고"], ["Sell-In PSI", "Sellin"], ["빌링 NL", "빌링 네덜란드"], ["빌링 ES", "빌링 스페인"], ["빌링 직수출", "빌링 직수출 (독일·멕시코)"]]],
+    ["재고 · 실적", [["주간재고", "주간재고"], ["Sell-In PSI", "Sellin"], ["빌링 NL", "빌링 네덜란드"], ["빌링 ES", "빌링 스페인"], ["빌링 직수출", "빌링 직수출 (독일·멕시코)"], ["중국산 오더", "중국산 오더 현황"]]],
     ["계획 · 롤링", [["팀 롤링", "롤링 · 전달 작성"], ["팀 롤링2", "롤링 · 전전달 작성"]]],
     ["예상실적 · 그 달", [["예상 1차", "1차 · 월초"], ["예상 2차", "2차 · 월중순"], ["예상 3차", "3차 · 월말"]]],
   ];
@@ -4035,6 +4035,10 @@ if (typeof module !== "undefined") module.exports = WR;
     for (const f of list) {
       if (target) { files[target] = f; delete notes[target]; target = null; continue; }
       setStatus(f.name + " 확인 중..."); const r = await classify(f);
+      if (r.slot === "예상실적" || r.slot === "팀 롤링") {   // 파일 이름이 우선: Rolling·롤링 → 롤링 칸, 예상실적 → 예상 칸
+        if (/예상\s*실적/.test(f.name)) r.slot = "예상실적";
+        else if (/rolling|롤링/i.test(f.name)) r.slot = "팀 롤링";
+      }
       if (r.slot === "팀 롤링") {
         const m = /(\d{1,2})\s*월\s*작성/.exec(f.name), now = new Date(), m2 = ((now.getMonth() + 12 - 2) % 12) + 1;
         r.slot = m && +m[1] === m2 ? "팀 롤링2" : "팀 롤링";
@@ -4121,7 +4125,7 @@ if (typeof module !== "undefined") module.exports = WR;
 
   // ---- 실행 ----
   let live = null, liveStock = null, liveBase = null, masterName = "", stockName = "";
-  const MR_SRC = ["역외산 PSI", "스페인 PSI", "윈터 FC", "독일 FOB", "멕시코 FC", "Sell-In PSI", "빌링 NL", "빌링 ES", "빌링 직수출"];
+  const MR_SRC = ["역외산 PSI", "스페인 PSI", "윈터 FC", "독일 FOB", "멕시코 FC", "Sell-In PSI", "빌링 NL", "빌링 ES", "빌링 직수출", "중국산 오더"];
   const HZ_SRC = ["역외산 PSI", "스페인 PSI", "윈터 FC", "독일 FOB", "멕시코 FC"];
   el("run").addEventListener("click", async () => {
     el("stop").style.display = "none"; el("res").style.display = "none"; live = liveStock = null;
