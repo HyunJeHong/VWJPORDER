@@ -3535,20 +3535,24 @@ const CORE = (function () {
   // ---------- 6. 빌링 Raw (NL / ES 각각) ----------
   async function parseBill(zip, items, base, corp) {
     const H = ["Billing Doc.", "Posting date", "Product", "01.Sales Qty"];
-    const s = await readSheet(zip, null, { headerRow: 1, headers: H });
+    const s = await readSheet(zip, null, { headerRow: 1, headers: H.concat(["Sold-to party"]) });
     const ix = hdrIndex(s.hdr); for (const h of H) if (!(h in ix)) throw new Error("빌링 Raw: '" + h + "' 열이 없습니다");
-    const want = new Set(items.filter((i) => i.법인 === corp).map((i) => i.M)); const agg = new Map(); let n = 0, tot = 0, maxD = 0;
+    const want = new Set(items.filter((i) => i.법인 === corp).map((i) => i.M)); const agg = new Map(); let n = 0, tot = 0, maxD = 0, outQ = 0;
+    const sk = (v) => String(v == null ? "" : v).trim().replace(/\.0+$/, "").replace(/^0+/, "").toUpperCase();
+    const sold = new Set(items.filter((i) => i.법인 === corp).map((i) => sk(i.soldto)).filter((x) => /^[A-Z0-9]{4,}$/.test(x)));
+    const SC = "Sold-to party"; const sx = s.hdr ? hdrIndex(s.hdr)[SC] : null;
     for (const [r, g] of s.g) {
       if (r < 2 || g.get(ix["Billing Doc."]) == null) continue;
       n++; const q = num(g.get(ix["01.Sales Qty"])); tot += q;
       const d = g.get(ix["Posting date"]); if (typeof d === "number") maxD = Math.max(maxD, d);
       const m = Math.round(num(g.get(ix["Product"]))); if (!want.has(m) || typeof d !== "number") continue;
+      if (sold.size && sx != null && !sold.has(sk(g.get(sx)))) { outQ += q; continue; }
       const k = m + "|" + ymOf(d); agg.set(k, (agg.get(k) || 0) + q);
     }
     const src = "빌링 " + (corp === "Netherland" ? "NL" : "ES");
     const rows = [...agg].map(([k, q]) => { const [m, ym] = k.split("|"); return ["실적", corp, +m, "빌링", null, +ym, q, src]; });
     if (maxD) rows.push(["빌링끝", corp, 0, "빌링", maxD, ymOf(maxD), 0, src]);
-    return { rows, check: { 원본줄: n, 원본수량: tot, 반영수량: rows.reduce((a, x) => a + x[6], 0), 마지막일: maxD } };
+    return { rows, check: { 원본줄: n, 원본수량: tot, 반영수량: rows.reduce((a, x) => a + x[6], 0), "다른 고객 제외": outQ, 마지막일: maxD } };
   }
 
 
@@ -3602,10 +3606,16 @@ const CORE = (function () {
         if (r <= hr) continue; const m = Math.round(num(row.get(ix["hk m code"]))); const q = num(row.get(ix["qty"])); if (!m || !q) continue; n++;
         const all = [...String(row.get(ix["loading cw"]) || "").matchAll(/(?:(\d{4})\s*)?CW\s*(\d{1,2})/gi)]; if (!all.length) { nowk++; continue; }
         let y = null; for (const a of all) if (a[1]) y = +a[1]; const L = all[all.length - 1]; const yy = L[1] ? +L[1] : y; if (!yy) { nowk++; continue; }
-        const mon = isoMonday(yy, +L[2]); if (mon < base || !want.has(m)) continue;
-        const k = m + "|" + mon; agg.set(k, (agg.get(k) || 0) + q);
+        const mon = isoMonday(yy, +L[2]); let d = mon;
+        if (ix["etd at shanghai"] != null) {
+          const ev = row.get(ix["etd at shanghai"]);
+          if (typeof ev === "number" && ev > 30000) d = Math.floor(ev);
+          else { const ds = [...String(ev || "").matchAll(/(\d{1,2})\/(\d{1,2})/g)]; if (ds.length) { const z = ds[ds.length - 1]; let t = Math.round((Date.UTC(yy, +z[1] - 1, +z[2]) - Date.UTC(1899, 11, 30)) / 86400000); if (t < mon - 120) t = Math.round((Date.UTC(yy + 1, +z[1] - 1, +z[2]) - Date.UTC(1899, 11, 30)) / 86400000); d = t; } }
+        }
+        if (d < base || !want.has(m)) continue;
+        const k = m + "|" + d; agg.set(k, (agg.get(k) || 0) + q);
       }
-      const rows = [].concat(...[...agg].map(([k, q]) => { const [m, mon] = k.split("|"); return mrRows("DE 직수출", +m, +mon, q, "독일 FOB"); }));
+      const rows = [...agg].map(([k, q]) => { const [m, d] = k.split("|"); return ["MR", "DE 직수출", +m, "MR", mondayOf(+d), ymOf(+d), q, "독일 FOB", +d]; });
       return { rows, check: { 시트: sh.name, 원본줄: n, 주차없음: nowk, MR합: rows.reduce((a, x) => a + x[6], 0) } };
     }
     throw new Error("독일 직수출 파일에서 'loading CW · HK M code · QTY' 표를 찾지 못했습니다");
@@ -3692,7 +3702,7 @@ const WR = (function () {
     for (let r = hr + 1; r <= hr + 40; r++) {
       const row = g.get(r); if (!row) continue; const m = Math.round(num(row.get(col["M-Code"]))); if (!m) continue;
       const a = String(row.get(col["법인"]) || "").trim(); const corp = CORPN[a] || a;
-      items.push({ row: r, 구분: CORPN[a] ? "오더" : "직수출", 법인: corp, M: m, PN: String(row.get(col["VW P/N"]) || ""), MR출처: String(row.get(col["MR 출처"]) || "").trim(), MRplant: String(row.get(col["Ship-to"]) || "").trim() });
+      items.push({ row: r, 구분: CORPN[a] ? "오더" : "직수출", 법인: corp, M: m, PN: String(row.get(col["VW P/N"]) || ""), MR출처: String(row.get(col["MR 출처"]) || "").trim(), MRplant: String(row.get(col["Ship-to"]) || "").trim(), soldto: String(row.get(col["Sold-to"]) == null ? "" : row.get(col["Sold-to"])).trim() });
     }
     return { items, base };
   }
@@ -3962,7 +3972,8 @@ const WR = (function () {
   }
   async function early(b, fn) {
     const t = C.fromSerial(b), first = Math.round((Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1) - Date.UTC(1899, 11, 30)) / 86400000), mb = Math.min(b, C.mondayOf(first));
-    const r = await fn(mb); for (const x of r.rows) if (x[0] === "MR" && x[4] < b) x[0] = "MR월초";
+    const r = await fn(mb);
+    for (const x of r.rows) { if (x[0] === "MR" && (x.length > 8 ? x[8] < b : x[4] < b)) { x[0] = "MR월초"; if (x.length > 8) x[4] = x[8]; } x.length = Math.min(x.length, 8); }
     return r;
   }
   const PARSE = {
