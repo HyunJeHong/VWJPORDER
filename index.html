@@ -3516,8 +3516,9 @@ const CORE = (function () {
   // ---------- 5. 중국산 오더 현황 (ETA → 입고 예정) ----------
   async function parseCn(zip, items, base) {
     const H = ["Material", "Ship-to party", "Order Qty.", "Confirmed Qty.", "ETA Date"];
-    const s = await readSheet(zip, null, { headerRow: 1, headers: H });
-    const ix = hdrIndex(s.hdr); for (const h of H) if (!(h in ix)) throw new Error("중국산 오더: '" + h + "' 열이 없습니다");
+    let s = null, ix = null;
+    for (const sh of await sheetList(zip)) { const t = await readSheet(zip, sh.name, { headerRow: 1, headers: H }); const i = hdrIndex(t.hdr); if (H.every((h) => h in i)) { s = t; ix = i; break; } }
+    if (!s) throw new Error("중국산 오더: 'Ship-to party · ETA Date' 머리글이 있는 시트가 없습니다");
     const want = new Set(items.map((i) => i.법인 + "|" + i.M)); const agg = new Map(); let n = 0;
     for (const [r, g] of s.g) {
       if (r < 2) continue; n++;
@@ -3544,8 +3545,47 @@ const CORE = (function () {
       const m = Math.round(num(g.get(ix["Product"]))); if (!want.has(m) || typeof d !== "number") continue;
       const k = m + "|" + ymOf(d); agg.set(k, (agg.get(k) || 0) + q);
     }
-    const rows = [...agg].map(([k, q]) => { const [m, ym] = k.split("|"); return ["실적", corp, +m, "빌링", null, +ym, q, "빌링 " + (corp === "Netherland" ? "NL" : "ES")]; });
+    const src = "빌링 " + (corp === "Netherland" ? "NL" : "ES");
+    const rows = [...agg].map(([k, q]) => { const [m, ym] = k.split("|"); return ["실적", corp, +m, "빌링", null, +ym, q, src]; });
+    if (maxD) rows.push(["빌링끝", corp, 0, "빌링", maxD, ymOf(maxD), 0, src]);
     return { rows, check: { 원본줄: n, 원본수량: tot, 반영수량: rows.reduce((a, x) => a + x[6], 0), 마지막일: maxD } };
+  }
+
+
+  // ---------- 6b. 직수출 빌링 (Sold-To · Bill date · Material · Bill Qty · 머리글 위치·순서 무관) ----------
+  const X_SOLD = { K995151: "DE 직수출", K995167: "MX 직수출" }, X_SHIP = { E026137: "DE 직수출", K995167: "MX 직수출" };
+  const anySerial = (v) => {
+    if (typeof v === "number") return Math.floor(v);
+    const t = String(v == null ? "" : v).trim(); let m, y, mo, d;
+    if ((m = t.match(/^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = t.match(/^(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{4})/))) { d = +m[1]; mo = +m[2]; y = +m[3]; }
+    else if ((m = t.match(/^(\d{4})(\d{2})(\d{2})$/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else return null;
+    return Math.round((Date.UTC(y, mo - 1, d) - Date.UTC(1899, 11, 30)) / 86400000);
+  };
+  async function parseBillX(zip, items) {
+    const list = await sheetList(zip); const ss = await shared(zip);
+    const want = new Set(items.filter((i) => /직수출/.test(i.법인)).map((i) => i.법인 + "|" + i.M));
+    for (const sh of list) {
+      const g = grid(await txt(zip, sh.path), ss, null, 20000);
+      let hr = null, ix = {};
+      for (let r = 1; r <= 30 && !hr; r++) { const row = g.get(r); if (!row) continue; const m = {}; for (const [c, v] of row) { const k = norm(v).replace(/[.\s]/g, ""); if (!(k in m)) m[k] = c; } if (m["sold-to"] && m["billdate"] && m["material"] && m["billqty"]) { hr = r; ix = m; } }
+      if (!hr) continue;
+      const agg = new Map(), maxD = {}; let n = 0, tot = 0, skip = 0;
+      for (const [r, row] of g) {
+        if (r <= hr) continue; const q = num(row.get(ix["billqty"])); if (!q) continue; n++; tot += q;
+        const corp = X_SOLD[String(row.get(ix["sold-to"]) || "").trim().toUpperCase()] || (ix["ship-to"] ? X_SHIP[String(row.get(ix["ship-to"]) || "").trim().toUpperCase()] : null);
+        const d = anySerial(row.get(ix["billdate"])); const m = Math.round(num(row.get(ix["material"])));
+        if (!corp || d == null || !want.has(corp + "|" + m)) { skip++; continue; }
+        maxD[corp] = Math.max(maxD[corp] || 0, d);
+        const k = corp + "|" + m + "|" + ymOf(d); agg.set(k, (agg.get(k) || 0) + q);
+      }
+      const rows = [...agg].map(([k, q]) => { const [c, m, ym] = k.split("|"); return ["실적", c, +m, "빌링", null, +ym, q, "빌링 직수출"]; });
+      for (const c of Object.keys(maxD)) rows.push(["빌링끝", c, 0, "빌링", maxD[c], ymOf(maxD[c]), 0, "빌링 직수출"]);
+      const last = Object.keys(maxD).map((c) => { const t = fromSerial(maxD[c]); return c.slice(0, 2) + " " + (t.getUTCMonth() + 1) + "/" + t.getUTCDate(); }).join(" · ") || "-";
+      return { rows, check: { 시트: sh.name, 원본줄: n, 원본수량: tot, 반영수량: rows.reduce((a, x) => a + x[6], 0), 제외줄: skip, 마지막일: last } };
+    }
+    throw new Error("직수출 빌링: 'Sold-To · Bill date · Material · Bill Qty' 머리글을 찾지 못했습니다");
   }
 
   // ---------- 7. 독일 직수출 (Golf FOB 오더: loading CW · HK M code · QTY) ----------
@@ -3622,7 +3662,7 @@ const CORE = (function () {
   }
 
   return { toSerial, fromSerial, mondayOf, isoMonday, ymOfWeek, ymOf, cwLabel, addMonths, isoWeek, esc, dec, colL, colNum, num, txt, sheetList, shared, grid, readSheet,
-    parseSellin, parseSap, parseEs, parseEsRaw, parseEsFile, parseTeam, parseFc, parseCn, parseBill, parseDe, parseMx, mrSnapshot, mrWeekSnapshot, monthlyUsed };
+    parseSellin, parseSap, parseEs, parseEsRaw, parseEsFile, parseTeam, parseFc, parseCn, parseBill, parseBillX, parseDe, parseMx, mrSnapshot, mrWeekSnapshot, monthlyUsed };
 })();
 if (typeof module !== "undefined") module.exports = CORE;
 
@@ -3914,15 +3954,22 @@ const WR = (function () {
     if (/Número parte|Numero parte/i.test(t)) return "멕시코 FC";
     if (/onhandAtpQty|HRCY-LV/.test(t)) return "Sell-In PSI";
     if (/Ship-to party/.test(t) && /ETA Date/.test(t)) return "중국산 오더";
+    if (/\|Sold-To\|/i.test(t) && /\|Bill date\|/i.test(t) && /\|Bill Qty\|/i.test(t)) return "빌링 직수출";
     if (/Billing Doc\./.test(t)) { const nl = (t.match(/\|NL1\|/g) || []).length, es = (t.match(/\|ES1\|/g) || []).length; return nl >= es ? "빌링 NL" : "빌링 ES"; }
     if (/\|M-code\|/i.test(t) && /\|Plant\|/.test(t)) return "역외산 PSI";
     if (/\|20\d\d \d{1,2}\|/.test(t)) return "윈터 FC";
     return null;
   }
+  async function early(b, fn) {
+    const t = C.fromSerial(b), first = Math.round((Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1) - Date.UTC(1899, 11, 30)) / 86400000), mb = Math.min(b, C.mondayOf(first));
+    const r = await fn(mb); for (const x of r.rows) if (x[0] === "MR" && x[4] < b) x[0] = "MR월초";
+    return r;
+  }
   const PARSE = {
     "Sell-In PSI": (z, it, b) => C.parseSellin(z, it, b), "역외산 PSI": (z, it, b) => C.parseSap(z, it, b), "스페인 PSI": (z, it, b, f) => C.parseEsFile(z, it, b, f),
     "윈터 FC": (z, it, b) => C.parseFc(z, it, b), "중국산 오더": (z, it, b) => C.parseCn(z, it, b), "빌링 NL": (z, it, b) => C.parseBill(z, it, b, "Netherland"),
-    "빌링 ES": (z, it, b) => C.parseBill(z, it, b, "Spain"), "독일 FOB": (z, it, b) => C.parseDe(z, it, b), "멕시코 FC": (z, it, b) => C.parseMx(z, it, b, 7), "팀 롤링": (z, it, b) => C.parseTeam(z, it, b, "홍현제"),
+    "빌링 ES": (z, it, b) => C.parseBill(z, it, b, "Spain"), "독일 FOB": (z, it, b) => early(b, (mb) => C.parseDe(z, it, mb)), "멕시코 FC": (z, it, b) => early(b, (mb) => C.parseMx(z, it, mb, 7)),
+    "빌링 직수출": (z, it) => C.parseBillX(z, it), "팀 롤링": (z, it, b) => C.parseTeam(z, it, b, "홍현제"),
     "예상실적": async (z, it, b) => { const r = await C.parseTeam(z, it, b, "홍현제"); if (!r.expRows.length) throw new Error("담당자 홍현제의 1·2·3차 예상 줄이 없어요"); return r; },
   };
   return { horizonRows, readItems, definedRef, weeklyUpdate, saveSubmission, savedList, readTable, detect, PARSE };
@@ -3942,7 +3989,7 @@ if (typeof module !== "undefined") module.exports = WR;
   const CATS = [
     ["기준", [["마스터", "지난주 마스터"]]],
     ["수요 · MR", [["역외산 PSI", "네덜란드 PSI"], ["스페인 PSI", "스페인 PSI"], ["윈터 FC", "Forecast Hankook"], ["독일 FOB", "독일 직수출"], ["멕시코 FC", "멕시코 직수출"]]],
-    ["재고 · 실적", [["주간재고", "주간재고"], ["Sell-In PSI", "Sellin"], ["빌링 NL", "빌링 네덜란드"], ["빌링 ES", "빌링 스페인"]]],
+    ["재고 · 실적", [["주간재고", "주간재고"], ["Sell-In PSI", "Sellin"], ["빌링 NL", "빌링 네덜란드"], ["빌링 ES", "빌링 스페인"], ["빌링 직수출", "빌링 직수출 (독일·멕시코)"]]],
     ["계획 · 롤링", [["팀 롤링", "롤링 · 전달 작성"], ["팀 롤링2", "롤링 · 전전달 작성"]]],
     ["예상실적 · 그 달", [["예상 1차", "1차 · 월초"], ["예상 2차", "2차 · 월중순"], ["예상 3차", "3차 · 월말"]]],
   ];
@@ -4063,7 +4110,7 @@ if (typeof module !== "undefined") module.exports = WR;
 
   // ---- 실행 ----
   let live = null, liveStock = null, liveBase = null, masterName = "", stockName = "";
-  const MR_SRC = ["역외산 PSI", "스페인 PSI", "윈터 FC", "독일 FOB", "멕시코 FC", "Sell-In PSI", "빌링 NL", "빌링 ES"];
+  const MR_SRC = ["역외산 PSI", "스페인 PSI", "윈터 FC", "독일 FOB", "멕시코 FC", "Sell-In PSI", "빌링 NL", "빌링 ES", "빌링 직수출"];
   const HZ_SRC = ["역외산 PSI", "스페인 PSI", "윈터 FC", "독일 FOB", "멕시코 FC"];
   el("run").addEventListener("click", async () => {
     el("stop").style.display = "none"; el("res").style.display = "none"; live = liveStock = null;
