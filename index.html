@@ -3609,8 +3609,8 @@ const CORE = (function () {
         const mon = isoMonday(yy, +L[2]); let d = mon;
         if (ix["etd at shanghai"] != null) {
           const ev = row.get(ix["etd at shanghai"]);
-          if (typeof ev === "number" && ev > 30000) d = Math.floor(ev);
-          else { const ds = [...String(ev || "").matchAll(/(\d{1,2})\/(\d{1,2})/g)]; if (ds.length) { const z = ds[ds.length - 1]; let t = Math.round((Date.UTC(yy, +z[1] - 1, +z[2]) - Date.UTC(1899, 11, 30)) / 86400000); if (t < mon - 120) t = Math.round((Date.UTC(yy + 1, +z[1] - 1, +z[2]) - Date.UTC(1899, 11, 30)) / 86400000); d = t; } }
+          // ETD가 날짜로 확정된 줄만 그 날짜 · 글자("12/07 → 12/28" 등 미확정)나 빈칸은 마지막 loading 주 + 1주 (= 다음 선적)
+          if (typeof ev === "number" && ev > 30000) d = Math.floor(ev); else d = mon + 7;
         }
         if (d < base || !want.has(m)) continue;
         const k = m + "|" + d; agg.set(k, (agg.get(k) || 0) + q);
