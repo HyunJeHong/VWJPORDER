@@ -3889,6 +3889,9 @@ const WR = (function () {
       const t = await C.txt(zip, f); if (!/name="쿼리1"|displayName="쿼리1"/.test(t)) continue;
       zip.file(f, t.replace(/(<table\b[^>]*\sref=")A10:H\d+(")/, "$1A10:H" + last + "$2").replace(/(<autoFilter\b[^>]*\sref=")A10:H\d+(")/, "$1A10:H" + last + "$2"));
     }
+    // 파워쿼리 이름(ExternalData_1) 범위도 표와 같이 (안 맞으면 엑셀 '복구')
+    const wbx = await C.txt(zip, "xl/workbook.xml");
+    zip.file("xl/workbook.xml", wbx.replace(/(<definedName\b[^>]*name="ExternalData_\d+"[^>]*>'?PSI Raw_ES'?!\$A\$10:\$H\$)\d+/g, "$1" + last));
   }
 
   // ---------- 확정 저장 (롤링 / 예상실적) ----------
